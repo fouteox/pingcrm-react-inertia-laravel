@@ -21,7 +21,7 @@ use Typesense\Exceptions\RequestUnauthorized;
 
 beforeEach(function () {
     if (! filter_var(env('RUN_DEMO_RESET_INTEGRATION', false), FILTER_VALIDATE_BOOL)) {
-        $this->markTestSkipped('PostgreSQL 18 and Typesense 30.2 integration services are not enabled.');
+        $this->markTestSkipped('PostgreSQL and Typesense 30.2 integration services are not enabled.');
     }
 
     expect(DB::getDriverName())->toBe('pgsql');
@@ -211,11 +211,13 @@ it('serves stale search and refreshes native pagination beyond twelve hundred re
             ->where('users.data', fn ($data): bool => collect($data)->pluck('id')->diff($eligibleIds)->isEmpty()));
 });
 
-it('resets atomically on PostgreSQL 18 and converges Typesense 30.2', function () {
+it('resets atomically on PostgreSQL and converges Typesense 30.2', function () {
     $postgresVersion = DB::selectOne('show server_version')->server_version;
     $typesense = new Client(config('scout.typesense.client-settings'));
 
-    expect($postgresVersion)->toStartWith('18.')
+    // The CI image follows the PostgreSQL major that gitops publishes for production,
+    // so this test pins only the floor and survives a major upgrade.
+    expect((int) explode('.', $postgresVersion)[0])->toBeGreaterThanOrEqual(18)
         ->and($typesense->getDebug()->retrieve()['version'])->toBe('30.2');
 
     $demoAccount = Account::factory()->create([
