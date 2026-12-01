@@ -18,7 +18,7 @@
         "@laravel/vite-plugin-wayfinder": "0.1.11",
         "concurrently": "10.0.6",
         "knip": "6.44.1",
-        "playwright": "1.63.0",
+        "playwright": "1.65.1",
         "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
         "vite-plus": "1.5.1"
     },
