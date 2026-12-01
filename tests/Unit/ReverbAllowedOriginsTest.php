@@ -163,6 +163,14 @@ it('rejects unsafe or ambiguous explicit origin values', function (string $origi
     'trailing dot' => 'pingcrm.fadogen.app.',
 ]);
 
+// Reverb 1.13 added a constructor argument to the server. The container
+// resolves it when it exists and ignores it otherwise, so this test follows
+// whichever version is installed.
+function makeReverbTestServer(ChannelManager $channels, EventHandler $handler): Server
+{
+    return app()->make(Server::class, ['channels' => $channels, 'handler' => $handler]);
+}
+
 it('allows the configured origin through the installed Reverb server', function () {
     $application = makeReverbTestApplication(['pingcrm.fadogen.app']);
     $channels = Mockery::mock(ChannelManager::class);
@@ -172,7 +180,7 @@ it('allows the configured origin through the installed Reverb server', function 
         'https://pingcrm.fadogen.app:443',
     );
 
-    (new Server($channels, $handler))->open($connection);
+    makeReverbTestServer($channels, $handler)->open($connection);
 
     expect($connection->messages)->toHaveCount(1)
         ->and(json_decode($connection->messages[0], true, flags: JSON_THROW_ON_ERROR))
@@ -195,7 +203,7 @@ it('rejects a lookalike origin through the installed Reverb server', function ()
         ]),
     ]);
 
-    (new Server($channels, $handler))->open($connection);
+    makeReverbTestServer($channels, $handler)->open($connection);
 
     expect($connection->messages)->toBe([$expectedPayload]);
 });
