@@ -16,8 +16,8 @@
     "devDependencies": {
         "@laravel/echo-react": "2.6.3",
         "@laravel/vite-plugin-wayfinder": "0.1.11",
-        "concurrently": "10.0.6",
-        "knip": "6.44.1",
+        "concurrently": "10.0.7",
+        "knip": "6.49.0",
         "playwright": "1.65.1",
         "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
         "vite-plus": "1.5.1"
@@ -29,12 +29,12 @@
         "@tailwindcss/vite": "4.3.5",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
-        "@vitejs/plugin-react": "6.2.1",
+        "@vitejs/plugin-react": "6.3.0",
         "class-variance-authority": "0.7.1",
         "clsx": "2.1.1",
         "i18next": "26.7.2",
-        "i18next-browser-languagedetector": "8.3.0",
-        "i18next-http-backend": "4.0.10",
+        "i18next-browser-languagedetector": "8.3.1",
+        "i18next-http-backend": "4.1.2",
         "laravel-echo": "2.6.3",
         "laravel-vite-plugin": "3.2.1",
         "lucide-react": "1.83.0",
@@ -43,7 +43,7 @@
         "react-dom": "19.3.1",
         "react-i18next": "17.1.13",
         "sonner": "2.0.8",
-        "tailwind-merge": "3.7.0",
+        "tailwind-merge": "3.7.1",
         "tailwindcss": "4.3.5",
         "tailwindcss-animate": "1.0.7",
         "typescript": "7.0.2"
@@ -55,5 +55,5 @@
     "trustedDependencies": [
         "@tailwindcss/oxide"
     ],
-    "packageManager": "bun@1.4.4"
+    "packageManager": "bun@1.4.5"
 }
