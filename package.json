@@ -18,7 +18,7 @@
         "@laravel/vite-plugin-wayfinder": "0.1.11",
         "concurrently": "10.0.6",
         "knip": "6.44.1",
-        "playwright": "1.63.0",
+        "playwright": "1.65.1",
         "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
         "vite-plus": "1.5.1"
     },
@@ -27,7 +27,7 @@
         "@inertiajs/react": "3.11.0",
         "@inertiajs/vite": "3.11.0",
         "@tailwindcss/vite": "4.3.3",
-        "@types/react": "19.3.0",
+        "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
         "@vitejs/plugin-react": "6.2.1",
         "class-variance-authority": "0.7.1",
