@@ -26,7 +26,7 @@
         "@base-ui/react": "1.9.0",
         "@inertiajs/react": "3.11.0",
         "@inertiajs/vite": "3.11.0",
-        "@tailwindcss/vite": "4.3.3",
+        "@tailwindcss/vite": "4.3.5",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
         "@vitejs/plugin-react": "6.2.1",
@@ -44,7 +44,7 @@
         "react-i18next": "17.1.13",
         "sonner": "2.0.8",
         "tailwind-merge": "3.7.0",
-        "tailwindcss": "4.3.3",
+        "tailwindcss": "4.3.5",
         "tailwindcss-animate": "1.0.7",
         "typescript": "7.0.2"
     },
