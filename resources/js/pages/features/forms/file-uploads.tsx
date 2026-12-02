@@ -39,11 +39,25 @@ export default function FileUploads() {
     });
     const { photo, files } = form.data;
 
+    // Le serveur valide chaque document sous « files.* » : ses erreurs arrivent
+    // sous « files.0 », « files.1 », et non sous « files ».
+    const fileErrors = form.errors as Record<string, string | undefined>;
+
+    // Les erreurs par document sont indexées : dès que la liste change, les
+    // index ne désignent plus les mêmes fichiers. L'erreur de la photo reste.
+    function selectFiles(selection: File[]) {
+        const stale = Object.keys(fileErrors).filter((key) => key === 'files' || key.startsWith('files.'));
+
+        // Sans argument, clearErrors() effacerait toutes les erreurs.
+        if (stale.length > 0) {
+            form.clearErrors(...(stale as Parameters<typeof form.clearErrors>));
+        }
+
+        form.setData('files', selection);
+    }
+
     function removeFile(index: number) {
-        form.setData(
-            'files',
-            files.filter((_, fileIndex) => fileIndex !== index),
-        );
+        selectFiles(files.filter((_, fileIndex) => fileIndex !== index));
     }
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -111,29 +125,29 @@ export default function FileUploads() {
                                         type="file"
                                         multiple
                                         className="hidden"
-                                        onChange={(event) => form.setData('files', [...(event.target.files ?? [])])}
+                                        onChange={(event) => selectFiles([...(event.target.files ?? [])])}
                                     />
                                 </div>
 
                                 {files.length > 0 && (
                                     <div className="space-y-1 pt-1">
                                         {files.map((file, index) => (
-                                            <div
-                                                key={`${file.name}-${file.size}-${file.lastModified}`}
-                                                className="flex items-center justify-between rounded bg-muted px-3 py-1.5 text-sm"
-                                            >
-                                                <span className="truncate">{file.name}</span>
-                                                <div className="flex items-center gap-2">
-                                                    <span className="text-xs text-muted-foreground">{formatFileSize(file.size, t)}</span>
-                                                    <button
-                                                        type="button"
-                                                        aria-label={t('Remove {{name}}', { name: file.name })}
-                                                        className="text-muted-foreground hover:text-foreground"
-                                                        onClick={() => removeFile(index)}
-                                                    >
-                                                        <X className="size-3" />
-                                                    </button>
+                                            <div key={`${file.name}-${file.size}-${file.lastModified}`} className="space-y-1">
+                                                <div className="flex items-center justify-between rounded bg-muted px-3 py-1.5 text-sm">
+                                                    <span className="truncate">{file.name}</span>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-xs text-muted-foreground">{formatFileSize(file.size, t)}</span>
+                                                        <button
+                                                            type="button"
+                                                            aria-label={t('Remove {{name}}', { name: file.name })}
+                                                            className="text-muted-foreground hover:text-foreground"
+                                                            onClick={() => removeFile(index)}
+                                                        >
+                                                            <X className="size-3" />
+                                                        </button>
+                                                    </div>
                                                 </div>
+                                                <InputError message={fileErrors[`files.${index}`]} />
                                             </div>
                                         ))}
                                     </div>
