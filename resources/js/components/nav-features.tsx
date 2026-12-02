@@ -162,7 +162,7 @@ export function NavFeatures() {
                         <Collapsible defaultOpen={group.items.some((item) => isCurrent(item.href))}>
                             <CollapsibleTrigger render={<SidebarMenuButton tooltip={{ children: t(group.title) }} className="group/trigger" />}>
                                 <group.icon />
-                                <span>{t(group.title)}</span>
+                                <span className="truncate">{t(group.title)}</span>
                                 <ChevronRight className="ml-auto transition-transform duration-200 group-data-panel-open/trigger:rotate-90" />
                             </CollapsibleTrigger>
                             <CollapsibleContent>
