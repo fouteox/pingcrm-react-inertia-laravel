@@ -20,7 +20,7 @@ final class HttpController extends Controller
     public function useHttpApi(Request $request): JsonResponse
     {
         return response()->json([
-            'message' => 'Hello, '.$request->string('name', 'World').'!',
+            'message' => __('showcase.http.hello', ['name' => $request->string('name', __('showcase.http.world'))->toString()]),
             'timestamp' => now()->toISOString(),
         ]);
     }

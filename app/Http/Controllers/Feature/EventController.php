@@ -19,7 +19,7 @@ final class EventController extends Controller
 
     public function globalEventsAction(): RedirectResponse
     {
-        return Inertia::flash('message', 'Action completed successfully!')->back();
+        return Inertia::flash('message', __('showcase.events.action_completed'))->back();
     }
 
     public function onceEvents(): Response
@@ -29,7 +29,7 @@ final class EventController extends Controller
 
     public function onceEventsAction(): RedirectResponse
     {
-        return Inertia::flash('message', 'One-shot action fired!')->back();
+        return Inertia::flash('message', __('showcase.events.one_shot_fired'))->back();
     }
 
     public function visitCallbacks(): Response
@@ -39,7 +39,7 @@ final class EventController extends Controller
 
     public function visitCallbacksAction(): RedirectResponse
     {
-        return Inertia::flash('message', 'Visit callback action completed!')->back();
+        return Inertia::flash('message', __('showcase.events.visit_callback_completed'))->back();
     }
 
     public function progress(): Response

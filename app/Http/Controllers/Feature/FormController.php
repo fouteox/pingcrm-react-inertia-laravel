@@ -32,7 +32,7 @@ final class FormController extends Controller
 
     public function submitUseForm(SimpleFormRequest $request): RedirectResponse
     {
-        return Inertia::flash('message', 'Form submitted successfully! Name: '.$request->validated('name'))->back();
+        return Inertia::flash('message', __('showcase.forms.submitted', ['name' => $request->validated('name')]))->back();
     }
 
     public function formComponent(): Response
@@ -42,7 +42,7 @@ final class FormController extends Controller
 
     public function submitFormComponent(SimpleFormRequest $request): RedirectResponse
     {
-        return Inertia::flash('message', 'Form submitted successfully! Name: '.$request->validated('name'))->back();
+        return Inertia::flash('message', __('showcase.forms.submitted', ['name' => $request->validated('name')]))->back();
     }
 
     public function fileUploads(): Response
@@ -54,7 +54,7 @@ final class FormController extends Controller
     {
         $count = count((array) $request->file('files', [])) + ($request->hasFile('photo') ? 1 : 0);
 
-        return Inertia::flash('message', "Uploaded {$count} file(s) successfully!")->back();
+        return Inertia::flash('message', __('showcase.forms.uploaded', ['count' => $count]))->back();
     }
 
     public function validation(): Response
@@ -64,12 +64,12 @@ final class FormController extends Controller
 
     public function submitValidation(ValidationRequest $request): RedirectResponse
     {
-        return Inertia::flash('message', 'Primary form submitted successfully!')->back();
+        return Inertia::flash('message', __('showcase.forms.primary_submitted'))->back();
     }
 
     public function submitValidationSecondary(ValidationErrorBagRequest $request): RedirectResponse
     {
-        return Inertia::flash('message', 'Secondary form submitted successfully!')->back();
+        return Inertia::flash('message', __('showcase.forms.secondary_submitted'))->back();
     }
 
     public function precognition(): Response
@@ -79,7 +79,7 @@ final class FormController extends Controller
 
     public function storeAccount(PrecognitionRequest $request): RedirectResponse
     {
-        return Inertia::flash('message', 'Account created for '.$request->validated('username').'!')->back();
+        return Inertia::flash('message', __('showcase.forms.account_created', ['username' => $request->validated('username')]))->back();
     }
 
     public function optimisticUpdates(#[CurrentUser] User $authenticatedUser): Response
@@ -108,7 +108,7 @@ final class FormController extends Controller
 
     public function submitDottedKeys(DottedKeysRequest $request): RedirectResponse
     {
-        return Inertia::flash('message', 'Form submitted successfully!')
+        return Inertia::flash('message', __('showcase.forms.dotted_submitted'))
             ->flash('parsedData', $request->validated())
             ->back();
     }
@@ -129,7 +129,7 @@ final class FormController extends Controller
 
         if ($request->boolean('simulate_error')) {
             throw ValidationException::withMessages([
-                'contact' => 'Simulated validation error for optimistic update rollback demo.',
+                'contact' => __('showcase.forms.simulated_error'),
             ]);
         }
 
@@ -137,6 +137,6 @@ final class FormController extends Controller
         // Typesense ni ouvrir une révision de recherche.
         Contact::withoutSyncingToSearch(fn () => $contact->update(['is_favorite' => ! $contact->is_favorite]));
 
-        return Inertia::flash('message', $contact->is_favorite ? 'Added to favorites.' : 'Removed from favorites.')->back();
+        return Inertia::flash('message', __($contact->is_favorite ? 'showcase.forms.favorite_added' : 'showcase.forms.favorite_removed'))->back();
     }
 }

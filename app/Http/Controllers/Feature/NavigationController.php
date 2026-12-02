@@ -33,7 +33,10 @@ final class NavigationController extends Controller
 
     public function linksAction(Request $request): RedirectResponse
     {
-        return Inertia::flash('message', mb_strtoupper($request->method()).' request received at '.now()->toTimeString())->back();
+        return Inertia::flash('message', __('showcase.navigation.method_received', [
+            'method' => mb_strtoupper($request->method()),
+            'time' => now()->toTimeString(),
+        ]))->back();
     }
 
     public function preserveState(): Response
@@ -93,7 +96,7 @@ final class NavigationController extends Controller
     {
         return Inertia::render('features/navigation/instant-visits', [
             'sourceTimestamp' => now()->toDateTimeString(),
-            'message' => 'This is the source page.',
+            'message' => __('showcase.navigation.source_page'),
         ]);
     }
 
@@ -102,12 +105,12 @@ final class NavigationController extends Controller
         Sleep::for($this->delay($request))->seconds();
 
         return Inertia::render('features/navigation/instant-visit-target', [
-            'greeting' => 'Hello from the server!',
+            'greeting' => __('showcase.navigation.server_greeting'),
             'serverTimestamp' => now()->toDateTimeString(),
             'items' => [
-                ['id' => 1, 'name' => 'Server Item A'],
-                ['id' => 2, 'name' => 'Server Item B'],
-                ['id' => 3, 'name' => 'Server Item C'],
+                ['id' => 1, 'name' => __('showcase.navigation.server_item', ['letter' => 'A'])],
+                ['id' => 2, 'name' => __('showcase.navigation.server_item', ['letter' => 'B'])],
+                ['id' => 3, 'name' => __('showcase.navigation.server_item', ['letter' => 'C'])],
             ],
         ]);
     }
@@ -181,12 +184,12 @@ final class NavigationController extends Controller
 
     public function redirectStandard(): RedirectResponse
     {
-        return Inertia::flash('message', 'Redirected back via redirect()->back()')->back();
+        return Inertia::flash('message', __('showcase.navigation.redirected_back'))->back();
     }
 
     public function redirectToRoute(): RedirectResponse
     {
-        Inertia::flash('message', 'Redirected via to_route()');
+        Inertia::flash('message', __('showcase.navigation.redirected_to_route'));
 
         return to_route('features.navigation.redirects');
     }
@@ -202,7 +205,7 @@ final class NavigationController extends Controller
             'timestamp' => now()->toDateTimeString(),
             'items' => collect(range(1, 50))->map(fn (int $i): array => [
                 'id' => $i,
-                'title' => "Item #{$i}",
+                'title' => __('showcase.navigation.item', ['number' => $i]),
                 'description' => fake()->sentence(),
             ])->all(),
         ]);
@@ -229,7 +232,7 @@ final class NavigationController extends Controller
     {
         return Inertia::render('features/navigation/url-fragments', [
             'timestamp' => now()->toDateTimeString(),
-            'redirectedFrom' => 'preserveFragment redirect',
+            'redirectedFrom' => __('showcase.navigation.preserve_fragment_redirect'),
         ]);
     }
 

@@ -72,3 +72,33 @@ it('aborts with the status each HTTP exception demo announces', function (string
     ['/features/errors/http-exceptions/500', 500],
     ['/features/errors/http-exceptions/unhandled', 418],
 ]);
+
+it('answers a French visitor in French', function () {
+    $this->withHeaders(['Accept-Language' => 'fr'])
+        ->from('/features/state/flash-data')
+        ->post('/features/state/flash-data')
+        ->assertInertiaFlash('message', 'Ceci est un message flash du serveur !');
+
+    $this->withHeaders(['Accept-Language' => 'fr'])
+        ->post('/features/forms/validation', [])
+        ->assertSessionHasErrors(['name' => 'Indiquez votre nom complet.']);
+
+    $this->withHeaders(['Accept-Language' => 'fr'])
+        ->postJson('/features/http/use-http/api', ['name' => 'Ada'])
+        ->assertJsonPath('message', 'Bonjour, Ada !');
+});
+
+it('translates every server message of the feature pages into French', function () {
+    $english = Illuminate\Support\Arr::dot(require lang_path('en/showcase.php'));
+    $french = Illuminate\Support\Arr::dot(require lang_path('fr/showcase.php'));
+
+    expect(array_keys($french))->toBe(array_keys($english));
+
+    foreach ($english as $key => $message) {
+        preg_match_all('/:[a-z_]+/', $message, $placeholders);
+        preg_match_all('/:[a-z_]+/', $french[$key], $translatedPlaceholders);
+
+        expect(collect($translatedPlaceholders[0])->sort()->values()->all())
+            ->toBe(collect($placeholders[0])->sort()->values()->all(), "Placeholders differ for [{$key}].");
+    }
+});

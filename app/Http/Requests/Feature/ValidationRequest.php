@@ -27,13 +27,13 @@ final class ValidationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Please enter your full name.',
-            'email.required' => 'We need your email address.',
-            'email.email' => 'That doesn\'t look like a valid email.',
-            'age.required' => 'Please enter your age.',
-            'age.min' => 'You must be at least 18 years old.',
-            'age.max' => 'Please enter a valid age.',
-            'website.url' => 'Please enter a valid URL (e.g., https://example.com).',
+            'name.required' => __('showcase.forms.validation.name_required'),
+            'email.required' => __('showcase.forms.validation.email_required'),
+            'email.email' => __('showcase.forms.validation.email_invalid'),
+            'age.required' => __('showcase.forms.validation.age_required'),
+            'age.min' => __('showcase.forms.validation.age_min'),
+            'age.max' => __('showcase.forms.validation.age_max'),
+            'website.url' => __('showcase.forms.validation.website_invalid'),
         ];
     }
 }

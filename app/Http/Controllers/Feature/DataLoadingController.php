@@ -23,7 +23,7 @@ final class DataLoadingController extends Controller
     public function deferredProps(Request $request, #[CurrentUser] User $authenticatedUser): Response
     {
         return Inertia::render('features/data-loading/deferred-props', [
-            'quickStat' => 'Loaded instantly',
+            'quickStat' => __('showcase.data_loading.loaded_instantly'),
             'slowStats' => Inertia::defer(function () use ($authenticatedUser): array {
                 Sleep::for(800)->milliseconds();
 
@@ -144,7 +144,7 @@ final class DataLoadingController extends Controller
             'notifications' => Inertia::merge([
                 [
                     'id' => random_int(1000, 9999),
-                    'message' => 'Notification at '.now()->toTimeString(),
+                    'message' => __('showcase.data_loading.notification_at', ['time' => now()->toTimeString()]),
                     'type' => Arr::random(['info', 'success', 'warning', 'error', 'alert', 'update', 'reminder', 'system', 'promo', 'social']),
                 ],
             ]),
@@ -171,7 +171,7 @@ final class DataLoadingController extends Controller
         return Inertia::render('features/data-loading/optional-props', [
             'regularData' => [
                 'timestamp' => now()->toDateTimeString(),
-                'message' => 'This prop is always included in the response.',
+                'message' => __('showcase.data_loading.always_included'),
             ],
             'optionalData' => Inertia::optional(function () use ($authenticatedUser): array {
                 Sleep::for(500)->milliseconds();

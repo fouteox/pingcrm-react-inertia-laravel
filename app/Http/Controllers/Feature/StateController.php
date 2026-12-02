@@ -23,21 +23,21 @@ final class StateController extends Controller
 
     public function storeFlashData(): RedirectResponse
     {
-        return Inertia::flash('message', 'This is a flash message from the server!')
+        return Inertia::flash('message', __('showcase.state.flash_success'))
             ->flash('type', 'success')
             ->back();
     }
 
     public function storeFlashDataError(): RedirectResponse
     {
-        return Inertia::flash('message', 'Something went wrong!')
+        return Inertia::flash('message', __('showcase.state.flash_error'))
             ->flash('type', 'error')
             ->back();
     }
 
     public function storeFlashDataWarning(): RedirectResponse
     {
-        return Inertia::flash('message', 'Please check your input.')
+        return Inertia::flash('message', __('showcase.state.flash_warning'))
             ->flash('type', 'warning')
             ->back();
     }
