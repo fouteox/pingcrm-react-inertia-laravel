@@ -1,12 +1,13 @@
 import { Head, router } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { EventLogCard, useEventLog } from '@/components/event-log';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { visitCallbacksAction } from '@/wayfinder/App/Http/Controllers/Feature/EventController';
+import fr from './visit-callbacks.fr';
 
 const AVAILABLE_CALLBACKS = [
     { name: 'onBefore', description: 'Return false to cancel' },
@@ -22,7 +23,7 @@ const AVAILABLE_CALLBACKS = [
 ];
 
 export default function VisitCallbacks() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
     const { entries, log, clear } = useEventLog();
     const cancelTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -35,22 +36,22 @@ export default function VisitCallbacks() {
             {
                 preserveScroll: true,
                 onBefore: () => {
-                    log('onBefore', 'visit is about to start');
+                    log('onBefore', t('visit is about to start'));
                 },
                 onStart: () => {
-                    log('onStart', 'request started');
+                    log('onStart', t('request started'));
                 },
                 onProgress: (progress) => {
                     log('onProgress', `${progress?.percentage}%`);
                 },
                 onSuccess: () => {
-                    log('onSuccess', 'response received');
+                    log('onSuccess', t('response received'));
                 },
                 onError: (errors) => {
                     log('onError', JSON.stringify(errors));
                 },
                 onFinish: () => {
-                    log('onFinish', 'request completed');
+                    log('onFinish', t('request completed'));
                 },
             },
         );
@@ -63,12 +64,12 @@ export default function VisitCallbacks() {
             {
                 preserveScroll: true,
                 onBefore: () => {
-                    log('onBefore', 'returning false, visit cancelled!');
+                    log('onBefore', t('returning false, visit cancelled!'));
 
                     return false;
                 },
                 onCancel: () => {
-                    log('onCancel', 'visit was cancelled');
+                    log('onCancel', t('visit was cancelled'));
                 },
             },
         );
@@ -81,18 +82,18 @@ export default function VisitCallbacks() {
             {
                 preserveScroll: true,
                 onCancelToken: (cancelToken) => {
-                    log('onCancelToken', 'received cancel token');
+                    log('onCancelToken', t('received cancel token'));
                     // Annulation différée de 50 ms, pour la démonstration.
                     cancelTimer.current = setTimeout(() => {
                         cancelToken.cancel();
-                        log('manual cancel', 'called cancelToken.cancel()');
+                        log(t('manual cancel'), t('called cancelToken.cancel()'));
                     }, 50);
                 },
                 onCancel: () => {
-                    log('onCancel', 'visit was cancelled via token');
+                    log('onCancel', t('visit was cancelled via token'));
                 },
                 onFinish: () => {
-                    log('onFinish', 'finished after cancellation');
+                    log('onFinish', t('finished after cancellation'));
                 },
             },
         );
@@ -108,34 +109,33 @@ export default function VisitCallbacks() {
                     docs="advanced/events#event-callbacks"
                     controller="app/Http/Controllers/Feature/EventController.php"
                 >
-                    Per-visit event hooks passed as options to <code className="text-xs">router.visit()</code>,{' '}
-                    <code className="text-xs">router.post()</code>, etc.
+                    <Rich text="Per-visit event hooks passed as options to <code>router.visit()</code>, <code>router.post()</code>, etc." />
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <FeatureCard title="Trigger Callbacks" description="Each button demonstrates different visit callback behaviors.">
+                    <FeatureCard title={t('Trigger Callbacks')} description={t('Each button demonstrates different visit callback behaviors.')}>
                         <div className="space-y-4">
                             <div className="flex flex-wrap gap-2">
                                 <Button size="sm" onClick={triggerWithCallbacks}>
-                                    Full Lifecycle
+                                    {t('Full Lifecycle')}
                                 </Button>
                                 <Button variant="outline" size="sm" onClick={triggerWithCancel}>
-                                    Cancel via onBefore
+                                    {t('Cancel via onBefore')}
                                 </Button>
                                 <Button variant="outline" size="sm" onClick={triggerWithCancelToken}>
-                                    Cancel via Token
+                                    {t('Cancel via Token')}
                                 </Button>
                             </div>
-                            <p className="text-xs text-muted-foreground">Watch the event log to see the callback sequence.</p>
+                            <p className="text-xs text-muted-foreground">{t('Watch the event log to see the callback sequence.')}</p>
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard infoCard title="Available Callbacks" description="All per-visit event hooks.">
+                    <FeatureCard infoCard title={t('Available Callbacks')} description={t('All per-visit event hooks.')}>
                         <div className="space-y-2 text-xs">
                             {AVAILABLE_CALLBACKS.map((callback) => (
                                 <div key={callback.name} className="flex justify-between">
                                     <code>{callback.name}</code>
-                                    <span className="text-muted-foreground">{callback.description}</span>
+                                    <span className="text-muted-foreground">{t(callback.description)}</span>
                                 </div>
                             ))}
                         </div>
@@ -144,10 +144,10 @@ export default function VisitCallbacks() {
                     <EventLogCard
                         entries={entries}
                         onClear={clear}
-                        empty={<p className="text-xs text-muted-foreground">Click a button to see visit callbacks.</p>}
+                        empty={<p className="text-xs text-muted-foreground">{t('Click a button to see visit callbacks.')}</p>}
                     />
 
-                    <FeatureCard infoCard className="lg:col-span-2" title="Code Example">
+                    <FeatureCard infoCard className="lg:col-span-2" title={t('Code Example')}>
                         <CodeBlock
                             code={`
                                 router.post('/endpoint', data, {

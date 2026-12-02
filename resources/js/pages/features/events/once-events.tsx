@@ -1,16 +1,17 @@
 import { Head, router } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { EventLogCard, useEventLog } from '@/components/event-log';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { onceEventsAction } from '@/wayfinder/App/Http/Controllers/Feature/EventController';
+import fr from './once-events.fr';
 
 export default function OnceEvents() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
     const { entries, log, clear } = useEventLog();
     const pendingRemovers = useRef<{ on: VoidFunction[]; once: VoidFunction[] }>({ on: [], once: [] });
 
@@ -27,34 +28,34 @@ export default function OnceEvents() {
     }, []);
 
     function registerOnceBefore() {
-        log('Registered router.once("before") confirm listener');
+        log(t('Registered router.once("before") confirm listener'));
         pendingRemovers.current.once.push(
             router.once('before', (event) => {
                 const url = event.detail.visit.url.toString();
-                log(`once(before) fired for ${url}`);
+                log(t('once(before) fired for {{url}}', { url }));
 
-                return window.confirm(`Allow visit to ${url}?`);
+                return window.confirm(t('Allow visit to {{url}}?', { url }));
             }),
         );
     }
 
     function registerOnceSuccess() {
-        log('Registered router.once("success") listener');
+        log(t('Registered router.once("success") listener'));
         pendingRemovers.current.once.push(
             router.once('success', () => {
-                log('once(success) fired');
+                log(t('once(success) fired'));
             }),
         );
     }
 
     function compareWithOn() {
-        log('Registered router.on("before") confirm listener');
+        log(t('Registered router.on("before") confirm listener'));
         pendingRemovers.current.on.push(
             router.on('before', (event) => {
                 const url = event.detail.visit.url.toString();
-                log(`on(before) fired for ${url}`);
+                log(t('on(before) fired for {{url}}', { url }));
 
-                return window.confirm(`Allow visit to ${url}?`);
+                return window.confirm(t('Allow visit to {{url}}?', { url }));
             }),
         );
     }
@@ -64,7 +65,7 @@ export default function OnceEvents() {
             remove();
         }
 
-        log('Cleared all router.on listeners');
+        log(t('Cleared all router.on listeners'));
     }
 
     function fireAction() {
@@ -81,15 +82,16 @@ export default function OnceEvents() {
                     docs="advanced/events#registering-listeners"
                     controller="app/Http/Controllers/Feature/EventController.php"
                 >
-                    Listen to a router event exactly once with <code className="text-xs">router.once()</code>. Listener auto-removes after the first
-                    invocation.
+                    <Rich text="Listen to a router event exactly once with <code>router.once()</code>. Listener auto-removes after the first invocation." />
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <FeatureCard
-                        title="Register once listeners"
+                        title={t('Register once listeners')}
                         badge="v3.2"
-                        description="Register a listener, then trigger a visit. once(before) returns confirm() to gate the visit, then auto-removes."
+                        description={t(
+                            'Register a listener, then trigger a visit. once(before) returns confirm() to gate the visit, then auto-removes.',
+                        )}
                     >
                         <div className="space-y-4">
                             <div className="flex flex-wrap gap-2">
@@ -103,15 +105,15 @@ export default function OnceEvents() {
 
                             <div className="flex flex-wrap gap-2">
                                 <Button size="sm" variant="secondary" onClick={() => router.reload()}>
-                                    Reload page
+                                    {t('Reload page')}
                                 </Button>
                                 <Button size="sm" variant="secondary" onClick={fireAction}>
-                                    POST action
+                                    {t('POST action')}
                                 </Button>
                             </div>
 
                             <CodeBlock
-                                title="Inertia.once"
+                                title={t('Inertia.once')}
                                 code={`
                                     router.once('before', (event) => {
                                       return confirm('Allow visit to ' + event.detail.visit.url + '?')
@@ -128,26 +130,30 @@ export default function OnceEvents() {
                     </FeatureCard>
 
                     <FeatureCard
-                        title="Compare with router.on"
-                        description="A plain router.on listener keeps firing until removed. Register it, then trigger multiple visits to contrast with once()."
+                        title={t('Compare with router.on')}
+                        description={t(
+                            'A plain router.on listener keeps firing until removed. Register it, then trigger multiple visits to contrast with once().',
+                        )}
                     >
                         <div className="space-y-4">
                             <div className="flex flex-wrap gap-2">
                                 <Button size="sm" onClick={compareWithOn}>
-                                    Register on('before')
+                                    {t("Register on('before')")}
                                 </Button>
                                 <Button size="sm" variant="destructive" onClick={clearOnListeners}>
-                                    Clear on listeners
+                                    {t('Clear on listeners')}
                                 </Button>
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                Fire several reloads after registering. <code>on(before)</code> prompts every visit until cleared.{' '}
-                                <code>once(before)</code> prompts the next visit, then auto-removes.
+                                <Rich
+                                    text="Fire several reloads after registering. <plain>on(before)</plain> prompts every visit until cleared. <plain>once(before)</plain> prompts the next visit, then auto-removes."
+                                    components={{ plain: <code /> }}
+                                />
                             </p>
                         </div>
                     </FeatureCard>
 
-                    <EventLogCard entries={entries} onClear={clear} empty={<Badge variant="outline">No events yet</Badge>} />
+                    <EventLogCard entries={entries} onClear={clear} empty={<Badge variant="outline">{t('No events yet')}</Badge>} />
                 </div>
             </div>
         </>

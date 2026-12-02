@@ -2,13 +2,14 @@ import { Form, Head, router, useForm } from '@inertiajs/react';
 import { Heart } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { cn } from '@/lib/utils';
 import { toggleFavorite } from '@/wayfinder/App/Http/Controllers/Feature/FormController';
+import fr from './optimistic-updates.fr';
 
 type ShowcaseContact = {
     id: number;
@@ -24,9 +25,12 @@ type OptimisticUpdatesPageProps = {
 
 type Approach = 'router' | 'useForm' | 'formComponent';
 
+type LogTone = 'success' | 'error';
+
 type LogEntry = {
     id: number;
     text: string;
+    tone?: LogTone;
 };
 
 function withToggledFavorite(contacts: ShowcaseContact[], contactId: number): ShowcaseContact[] {
@@ -52,10 +56,12 @@ function ContactRow({ contact, children }: { contact: ShowcaseContact; children:
 }
 
 function FavoriteButton({ contact, type, onClick }: { contact: ShowcaseContact; type: 'button' | 'submit'; onClick?: () => void }) {
+    const { t } = usePageTranslation(fr);
+
     return (
         <button
             type={type}
-            aria-label={contact.is_favorite ? 'Remove from favorites' : 'Add to favorites'}
+            aria-label={contact.is_favorite ? t('Remove from favorites') : t('Add to favorites')}
             aria-pressed={contact.is_favorite}
             className="rounded-md p-1.5 transition-colors hover:bg-accent"
             onClick={onClick}
@@ -66,21 +72,22 @@ function FavoriteButton({ contact, type, onClick }: { contact: ShowcaseContact; 
 }
 
 export default function OptimisticUpdates({ contacts }: OptimisticUpdatesPageProps) {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
     const [simulateError, setSimulateError] = useState(false);
     const [activeTab, setActiveTab] = useState<Approach>('router');
     const [eventLog, setEventLog] = useState<LogEntry[]>([]);
 
     const favoriteForm = useForm({ simulate_error: false });
 
-    function log(message: string) {
+    // Le ton accompagne l'entrée : la couleur ne peut plus se déduire du texte, qui est traduit.
+    function log(message: string, tone?: LogTone) {
         const text = `${new Date().toLocaleTimeString()} - ${message}`;
 
-        setEventLog((entries) => [{ id: (entries[0]?.id ?? 0) + 1, text }, ...entries].slice(0, 15));
+        setEventLog((entries) => [{ id: (entries[0]?.id ?? 0) + 1, text, tone }, ...entries].slice(0, 15));
     }
 
     function toggleFavoriteRouter(contact: ShowcaseContact) {
-        log(`[router.optimistic] Toggling ${contact.first_name}...`);
+        log(`[router.optimistic] ${t('Toggling {{name}}...', { name: contact.first_name })}`);
 
         router
             .optimistic<OptimisticUpdatesPageProps>((currentProps) => ({
@@ -91,14 +98,14 @@ export default function OptimisticUpdates({ contacts }: OptimisticUpdatesPagePro
                 { simulate_error: simulateError },
                 {
                     preserveScroll: true,
-                    onSuccess: () => log('[router.optimistic] Server confirmed'),
-                    onError: () => log('[router.optimistic] Error! Auto-rolled back'),
+                    onSuccess: () => log(`[router.optimistic] ${t('Server confirmed')}`, 'success'),
+                    onError: () => log(`[router.optimistic] ${t('Error! Auto-rolled back')}`, 'error'),
                 },
             );
     }
 
     function toggleFavoriteUseForm(contact: ShowcaseContact) {
-        log(`[useForm.optimistic] Toggling ${contact.first_name}...`);
+        log(`[useForm.optimistic] ${t('Toggling {{name}}...', { name: contact.first_name })}`);
         favoriteForm.setData('simulate_error', simulateError);
 
         favoriteForm
@@ -107,8 +114,8 @@ export default function OptimisticUpdates({ contacts }: OptimisticUpdatesPagePro
             }))
             .post(toggleFavorite.url(contact.id), {
                 preserveScroll: true,
-                onSuccess: () => log('[useForm.optimistic] Server confirmed'),
-                onError: () => log('[useForm.optimistic] Error! Auto-rolled back'),
+                onSuccess: () => log(`[useForm.optimistic] ${t('Server confirmed')}`, 'success'),
+                onError: () => log(`[useForm.optimistic] ${t('Error! Auto-rolled back')}`, 'error'),
             });
     }
 
@@ -122,8 +129,9 @@ export default function OptimisticUpdates({ contacts }: OptimisticUpdatesPagePro
                     docs="the-basics/optimistic-updates"
                     controller="app/Http/Controllers/Feature/FormController.php"
                 >
-                    Instant UI feedback with automatic rollback on error. Toggle a favorite and notice how the heart fills immediately while the
-                    request is still in flight.
+                    {t(
+                        'Instant UI feedback with automatic rollback on error. Toggle a favorite and notice how the heart fills immediately while the request is still in flight.',
+                    )}
                 </FeatureHeader>
 
                 <div className="flex flex-wrap gap-2">
@@ -140,23 +148,15 @@ export default function OptimisticUpdates({ contacts }: OptimisticUpdatesPagePro
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <FeatureCard
-                        title="Contacts"
+                        title={t('Contacts')}
                         description={
                             <>
                                 {activeTab === 'router' && (
-                                    <>
-                                        <code className="text-xs">router.optimistic()</code>. Declarative prop updates with automatic rollback.
-                                    </>
+                                    <Rich text="<code>router.optimistic()</code>. Declarative prop updates with automatic rollback." />
                                 )}
-                                {activeTab === 'useForm' && (
-                                    <>
-                                        <code className="text-xs">useForm().optimistic()</code>. Chained on the form helper.
-                                    </>
-                                )}
+                                {activeTab === 'useForm' && <Rich text="<code>useForm().optimistic()</code>. Chained on the form helper." />}
                                 {activeTab === 'formComponent' && (
-                                    <>
-                                        <code className="text-xs">&lt;Form optimistic&gt;</code>. Optimistic updates on the Form component.
-                                    </>
+                                    <Rich text="<code>&lt;Form optimistic&gt;</code>. Optimistic updates on the Form component." />
                                 )}
                             </>
                         }
@@ -170,7 +170,7 @@ export default function OptimisticUpdates({ contacts }: OptimisticUpdatesPagePro
                                 className="size-4 rounded border"
                             />
                             <label htmlFor="simulate-error" className="text-sm">
-                                Simulate error (to see rollback)
+                                {t('Simulate error (to see rollback)')}
                             </label>
                         </div>
 
@@ -201,12 +201,12 @@ export default function OptimisticUpdates({ contacts }: OptimisticUpdatesPagePro
                         </div>
 
                         {contacts.length === 0 && (
-                            <p className="py-4 text-center text-sm text-muted-foreground">No contacts found. Seed the database first.</p>
+                            <p className="py-4 text-center text-sm text-muted-foreground">{t('No contacts found. Seed the database first.')}</p>
                         )}
                     </FeatureCard>
 
                     <div className="space-y-6">
-                        <FeatureCard infoCard title="Approach Comparison">
+                        <FeatureCard infoCard title={t('Approach Comparison')}>
                             <div className="space-y-3">
                                 <div className={cn('rounded-md bg-muted p-3 text-xs', activeTab === 'router' && 'ring-2 ring-primary')}>
                                     <CodeBlock
@@ -243,10 +243,10 @@ export default function OptimisticUpdates({ contacts }: OptimisticUpdatesPagePro
 
                         <FeatureCard
                             infoCard
-                            title="Event Log"
+                            title={t('Event Log')}
                             headerAction={
                                 <Button variant="ghost" size="sm" onClick={() => setEventLog([])}>
-                                    Clear
+                                    {t('Clear')}
                                 </Button>
                             }
                         >
@@ -257,8 +257,8 @@ export default function OptimisticUpdates({ contacts }: OptimisticUpdatesPagePro
                                             key={entry.id}
                                             className={cn(
                                                 'rounded bg-muted px-3 py-1.5 font-mono text-xs',
-                                                entry.text.includes('Error') && 'text-red-600 dark:text-red-400',
-                                                entry.text.includes('confirmed') && 'text-green-600 dark:text-green-400',
+                                                entry.tone === 'error' && 'text-red-600 dark:text-red-400',
+                                                entry.tone === 'success' && 'text-green-600 dark:text-green-400',
                                             )}
                                         >
                                             {entry.text}
@@ -266,7 +266,7 @@ export default function OptimisticUpdates({ contacts }: OptimisticUpdatesPagePro
                                     ))}
                                 </div>
                             ) : (
-                                <p className="text-sm text-muted-foreground">Toggle a favorite to see events here.</p>
+                                <p className="text-sm text-muted-foreground">{t('Toggle a favorite to see events here.')}</p>
                             )}
                         </FeatureCard>
                     </div>

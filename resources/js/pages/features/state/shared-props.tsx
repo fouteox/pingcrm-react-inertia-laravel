@@ -1,12 +1,13 @@
 import { Head, usePage } from '@inertiajs/react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
+import fr from './shared-props.fr';
 
 export default function SharedProps() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
     const page = usePage();
     const { auth, locale, sidebarOpen, queryMethod, reverb, translations, errors } = page.props;
 
@@ -21,42 +22,38 @@ export default function SharedProps() {
 
             <div className="flex h-full flex-1 flex-col gap-6">
                 <FeatureHeader title="Shared Props" docs="data-props/shared-data" controller="app/Http/Controllers/Feature/StateController.php">
-                    Global data shared across all pages via <code className="text-xs">HandleInertiaRequests</code> middleware.
+                    <Rich text="Global data shared across all pages via <code>HandleInertiaRequests</code> middleware." />
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <FeatureCard
-                        title="Current Shared Props"
-                        description={
-                            <>
-                                Accessed via <code className="text-xs">usePage()</code>. Available on every page without explicitly passing them.
-                            </>
-                        }
+                        title={t('Current Shared Props')}
+                        description={<Rich text="Accessed via <code>usePage()</code>. Available on every page without explicitly passing them." />}
                     >
                         <div className="space-y-4">
                             <div className="space-y-3">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-sm font-medium">Auth User</span>
+                                    <span className="text-sm font-medium">{t('Auth User')}</span>
                                     <Badge variant="outline" className="text-xs">
                                         {auth.user?.name ?? 'null'}
                                     </Badge>
                                 </div>
                                 <div className="flex items-center justify-between">
-                                    <span className="text-sm font-medium">User Email</span>
+                                    <span className="text-sm font-medium">{t('User Email')}</span>
                                     <Badge variant="outline" className="font-mono text-xs">
                                         {auth.user?.email ?? 'null'}
                                     </Badge>
                                 </div>
                                 <div className="flex items-center justify-between">
-                                    <span className="text-sm font-medium">Locale</span>
+                                    <span className="text-sm font-medium">{t('Locale')}</span>
                                     <Badge variant="secondary">{locale}</Badge>
                                 </div>
                                 <div className="flex items-center justify-between">
-                                    <span className="text-sm font-medium">Sidebar Open</span>
+                                    <span className="text-sm font-medium">{t('Sidebar Open')}</span>
                                     <Badge variant={sidebarOpen ? 'default' : 'secondary'}>{String(sidebarOpen)}</Badge>
                                 </div>
                                 <div className="flex items-center justify-between">
-                                    <span className="text-sm font-medium">Query Method</span>
+                                    <span className="text-sm font-medium">{t('Query Method')}</span>
                                     <Badge variant={queryMethod ? 'default' : 'secondary'}>{String(queryMethod)}</Badge>
                                 </div>
                                 <div className="flex items-center justify-between">
@@ -66,31 +63,29 @@ export default function SharedProps() {
                                     </Badge>
                                 </div>
                                 <div className="flex items-center justify-between">
-                                    <span className="text-sm font-medium">Translations</span>
+                                    <span className="text-sm font-medium">{t('Translations')}</span>
                                     <Badge variant={translationKeyCount === null ? 'secondary' : 'outline'} className="text-xs">
-                                        {translationKeyCount === null ? 'null' : `${translationKeyCount} keys`}
+                                        {translationKeyCount === null ? 'null' : t('{{count}} keys', { count: translationKeyCount })}
                                     </Badge>
                                 </div>
                                 <div className="flex items-center justify-between">
-                                    <span className="text-sm font-medium">Errors</span>
+                                    <span className="text-sm font-medium">{t('Errors')}</span>
                                     <Badge variant={Object.keys(errors).length > 0 ? 'destructive' : 'secondary'}>{Object.keys(errors).length}</Badge>
                                 </div>
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                <code>translations</code> carries the full catalog on the first page load only. Inertia visits receive{' '}
-                                <code>null</code>.
+                                <Rich
+                                    text="<plain>translations</plain> carries the full catalog on the first page load only. Inertia visits receive <plain>null</plain>."
+                                    components={{ plain: <code /> }}
+                                />
                             </p>
                         </div>
                     </FeatureCard>
 
                     <FeatureCard
                         infoCard
-                        title="usePage() Data"
-                        description={
-                            <>
-                                The full <code className="text-xs">usePage()</code> object includes props, url, component, and more.
-                            </>
-                        }
+                        title={t('usePage() Data')}
+                        description={<Rich text="The full <code>usePage()</code> object includes props, url, component, and more." />}
                     >
                         <div className="space-y-3">
                             <div className="flex items-center justify-between">
@@ -100,13 +95,13 @@ export default function SharedProps() {
                                 </Badge>
                             </div>
                             <div className="flex items-center justify-between">
-                                <span className="text-sm font-medium">Component</span>
+                                <span className="text-sm font-medium">{t('Component')}</span>
                                 <Badge variant="outline" className="font-mono text-xs">
                                     {page.component}
                                 </Badge>
                             </div>
                             <div className="flex items-center justify-between">
-                                <span className="text-sm font-medium">Version</span>
+                                <span className="text-sm font-medium">{t('Version')}</span>
                                 <Badge variant="secondary">{page.version ?? 'null'}</Badge>
                             </div>
                         </div>
@@ -115,8 +110,8 @@ export default function SharedProps() {
                     <FeatureCard
                         infoCard
                         className="lg:col-span-2"
-                        title="Server Configuration"
-                        description="How shared props are defined in the HandleInertiaRequests middleware."
+                        title={t('Server Configuration')}
+                        description={t('How shared props are defined in the HandleInertiaRequests middleware.')}
                     >
                         <CodeBlock
                             code={`

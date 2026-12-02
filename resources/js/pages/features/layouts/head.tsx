@@ -1,20 +1,21 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
+import fr from './head.fr';
 
 // Même calcul que le gabarit de titre de app.tsx, pour citer le vrai nom de l'application.
 const appName = import.meta.env.VITE_APP_NAME || 'Ping CRM';
 
 export default function HeadComponent() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
     const [dynamicTitle, setDynamicTitle] = useState(() => t('Head Component'));
-    const [metaDescription, setMetaDescription] = useState('Document head management with Inertia.js');
+    const [metaDescription, setMetaDescription] = useState(() => t('Document head management with Inertia.js'));
 
     return (
         <>
@@ -29,43 +30,42 @@ export default function HeadComponent() {
                     docs="the-basics/title-and-meta#head-component"
                     controller="app/Http/Controllers/Feature/LayoutController.php"
                 >
-                    Document <code className="text-xs">&lt;head&gt;</code> management with <code className="text-xs">&lt;Head&gt;</code> for titles,
-                    meta tags, and more.
+                    <Rich text={'Document <code>&lt;head&gt;</code> management with <code>&lt;Head&gt;</code> for titles, meta tags, and more.'} />
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <FeatureCard title="Dynamic Title" description="Change the page title and watch the browser tab update in real time.">
+                    <FeatureCard title={t('Dynamic Title')} description={t('Change the page title and watch the browser tab update in real time.')}>
                         <div className="space-y-4">
                             <div className="space-y-2">
-                                <Label htmlFor="title">Page Title</Label>
+                                <Label htmlFor="title">{t('Page Title')}</Label>
                                 <Input
                                     id="title"
                                     value={dynamicTitle}
                                     onChange={(event) => setDynamicTitle(event.target.value)}
-                                    placeholder="Enter a title..."
+                                    placeholder={t('Enter a title...')}
                                 />
                             </div>
                             <div className="flex items-center gap-2">
-                                <span className="text-sm font-medium">Current:</span>
+                                <span className="text-sm font-medium">{t('Current:')}</span>
                                 <Badge variant="secondary">{dynamicTitle}</Badge>
                             </div>
-                            <p className="text-xs text-muted-foreground">Check the browser tab. The title updates reactively.</p>
+                            <p className="text-xs text-muted-foreground">{t('Check the browser tab. The title updates reactively.')}</p>
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard infoCard title="Meta Tags" description="Manage meta description, OG tags, and more.">
+                    <FeatureCard infoCard title={t('Meta Tags')} description={t('Manage meta description, OG tags, and more.')}>
                         <div className="space-y-4">
                             <div className="space-y-2">
-                                <Label htmlFor="description">Meta Description</Label>
+                                <Label htmlFor="description">{t('Meta Description')}</Label>
                                 <Input
                                     id="description"
                                     value={metaDescription}
                                     onChange={(event) => setMetaDescription(event.target.value)}
-                                    placeholder="Enter a description..."
+                                    placeholder={t('Enter a description...')}
                                 />
                             </div>
                             <CodeBlock
-                                title="Current meta tags:"
+                                title={t('Current meta tags:')}
                                 code={[
                                     '<meta name="description"',
                                     `  content="${metaDescription}" />`,
@@ -78,12 +78,8 @@ export default function HeadComponent() {
 
                     <FeatureCard
                         infoCard
-                        title="Title Template"
-                        description={
-                            <>
-                                Global title formatting via <code className="text-xs">createInertiaApp</code>.
-                            </>
-                        }
+                        title={t('Title Template')}
+                        description={<Rich text="Global title formatting via <code>createInertiaApp</code>." />}
                     >
                         <div className="space-y-3">
                             <CodeBlock
@@ -95,24 +91,25 @@ export default function HeadComponent() {
                                 `}
                             />
                             <p className="text-xs text-muted-foreground">
-                                This app uses the template above. So <code>&lt;Head title="Home" /&gt;</code> becomes <code>"Home - {appName}"</code>{' '}
-                                in the browser tab.
+                                <Rich
+                                    text={
+                                        'This app uses the template above. So <plain>&lt;Head title="Home" /&gt;</plain> becomes <plain>"Home - {{appName}}"</plain> in the browser tab.'
+                                    }
+                                    components={{ plain: <code /> }}
+                                    values={{ appName }}
+                                />
                             </p>
                         </div>
                     </FeatureCard>
 
                     <FeatureCard
                         infoCard
-                        title="Tag Deduplication"
-                        description={
-                            <>
-                                Use <code className="text-xs">head-key</code> to prevent duplicate tags.
-                            </>
-                        }
+                        title={t('Tag Deduplication')}
+                        description={<Rich text="Use <code>head-key</code> to prevent duplicate tags." />}
                     >
                         <div className="space-y-3">
                             <CodeBlock
-                                title="Layout sets defaults:"
+                                title={t('Layout sets defaults:')}
                                 code={`
                                     <Head>
                                       <meta head-key="description"
@@ -121,7 +118,7 @@ export default function HeadComponent() {
                                 `}
                             />
                             <CodeBlock
-                                title="Page overrides:"
+                                title={t('Page overrides:')}
                                 code={`
                                     <Head>
                                       <meta head-key="description"
@@ -130,16 +127,19 @@ export default function HeadComponent() {
                                 `}
                             />
                             <p className="text-xs text-muted-foreground">
-                                Only one tag with the same <code>head-key</code> renders. The page-level tag wins.
+                                <Rich
+                                    text="Only one tag with the same <plain>head-key</plain> renders. The page-level tag wins."
+                                    components={{ plain: <code /> }}
+                                />
                             </p>
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard infoCard className="lg:col-span-2" title="API Reference">
+                    <FeatureCard infoCard className="lg:col-span-2" title={t('API Reference')}>
                         <div className="grid gap-3 sm:grid-cols-3">
-                            <CodeBlock title="Title shorthand" code={`<Head title="My Page" />`} />
+                            <CodeBlock title={t('Title shorthand')} code={`<Head title="My Page" />`} />
                             <CodeBlock
-                                title="Full control"
+                                title={t('Full control')}
                                 code={`
                                     <Head>
                                       <title>My Page</title>
@@ -147,14 +147,7 @@ export default function HeadComponent() {
                                     </Head>
                                 `}
                             />
-                            <CodeBlock
-                                title="Reset on unmount"
-                                code={`
-                                    When a page unmounts,
-                                    its Head tags are removed
-                                    automatically.
-                                `}
-                            />
+                            <CodeBlock title={t('Reset on unmount')} code={t('When a page unmounts,\nits Head tags are removed\nautomatically.')} />
                         </div>
                     </FeatureCard>
                 </div>

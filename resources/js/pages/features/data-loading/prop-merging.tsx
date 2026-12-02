@@ -1,10 +1,11 @@
 import { Head, router } from '@inertiajs/react';
-import { useTranslation } from 'react-i18next';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { cn } from '@/lib/utils';
+import fr from './prop-merging.fr';
 
 type PropMergingPageProps = {
     notifications: Array<{ id: number; message: string; type: string }>;
@@ -22,7 +23,7 @@ function notificationBadgeVariant(type: string): 'default' | 'destructive' | 'se
 }
 
 export default function PropMerging({ notifications, activities, contacts }: PropMergingPageProps) {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     function addNotification() {
         router.reload({ only: ['notifications', 'timestamp'] });
@@ -63,28 +64,23 @@ export default function PropMerging({ notifications, activities, contacts }: Pro
                     docs="data-props/merging-props"
                     controller="app/Http/Controllers/Feature/DataLoadingController.php"
                 >
-                    Server-side merge strategies with <code className="text-xs">Inertia::merge()</code>. New items are appended instead of replacing
-                    during partial reloads.
+                    <Rich text="Server-side merge strategies with <code>Inertia::merge()</code>. New items are appended instead of replacing during partial reloads." />
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <FeatureCard
                         infoCard
-                        title="Notifications"
-                        headerAction={<Badge variant="secondary">{notifications.length} total</Badge>}
-                        description={
-                            <>
-                                <code className="text-xs">Inertia::merge()</code> appends new items to the existing array on each partial reload.
-                            </>
-                        }
+                        title={t('Notifications')}
+                        headerAction={<Badge variant="secondary">{t('{{total}} total', { total: notifications.length })}</Badge>}
+                        description={<Rich text="<code>Inertia::merge()</code> appends new items to the existing array on each partial reload." />}
                     >
                         <div className="space-y-3">
                             <div className="flex flex-wrap gap-2">
                                 <Button size="sm" onClick={addNotification}>
-                                    Add Notification
+                                    {t('Add Notification')}
                                 </Button>
                                 <Button size="sm" variant="outline" onClick={resetNotifications}>
-                                    Reset
+                                    {t('Reset')}
                                 </Button>
                             </div>
 
@@ -103,28 +99,24 @@ export default function PropMerging({ notifications, activities, contacts }: Pro
                                     ))}
                                 </div>
                             ) : (
-                                <p className="text-sm text-muted-foreground">{'Click "Add Notification" to start appending.'}</p>
+                                <p className="text-sm text-muted-foreground">{t('Click "Add Notification" to start appending.')}</p>
                             )}
                         </div>
                     </FeatureCard>
 
                     <FeatureCard
                         infoCard
-                        title="Prepend"
-                        headerAction={<Badge variant="secondary">{activities.length} total</Badge>}
-                        description={
-                            <>
-                                <code className="text-xs">{'Inertia::merge([...])->prepend()'}</code> adds new items to the beginning of the array.
-                            </>
-                        }
+                        title={t('Prepend')}
+                        headerAction={<Badge variant="secondary">{t('{{total}} total', { total: activities.length })}</Badge>}
+                        description={<Rich text="<code>Inertia::merge([...])->prepend()</code> adds new items to the beginning of the array." />}
                     >
                         <div className="space-y-3">
                             <div className="flex flex-wrap gap-2">
                                 <Button size="sm" onClick={addActivity}>
-                                    Log Activity
+                                    {t('Log Activity')}
                                 </Button>
                                 <Button size="sm" variant="outline" onClick={resetActivities}>
-                                    Reset
+                                    {t('Reset')}
                                 </Button>
                             </div>
 
@@ -145,29 +137,26 @@ export default function PropMerging({ notifications, activities, contacts }: Pro
                                     ))}
                                 </div>
                             ) : (
-                                <p className="text-sm text-muted-foreground">{'Click "Log Activity" to start prepending.'}</p>
+                                <p className="text-sm text-muted-foreground">{t('Click "Log Activity" to start prepending.')}</p>
                             )}
                         </div>
                     </FeatureCard>
 
                     <FeatureCard
                         infoCard
-                        title="matchOn (Dedup by ID)"
-                        headerAction={<Badge variant="secondary">{contacts.length} / 5 contacts</Badge>}
+                        title={t('matchOn (Dedup by ID)')}
+                        headerAction={<Badge variant="secondary">{t('{{loaded}} / 5 contacts', { loaded: contacts.length })}</Badge>}
                         description={
-                            <>
-                                <code className="text-xs">{"Inertia::merge([...])->matchOn('id')"}</code>. New items are appended and existing items
-                                are updated in place, all in a single merge.
-                            </>
+                            <Rich text="<code>Inertia::merge([...])->matchOn('id')</code>. New items are appended and existing items are updated in place, all in a single merge." />
                         }
                     >
                         <div className="space-y-3">
                             <div className="flex flex-wrap gap-2">
                                 <Button size="sm" onClick={fetchNextContact}>
-                                    Fetch Next Contact
+                                    {t('Fetch Next Contact')}
                                 </Button>
                                 <Button size="sm" variant="outline" onClick={resetContacts}>
-                                    Reset
+                                    {t('Reset')}
                                 </Button>
                             </div>
 
@@ -185,7 +174,9 @@ export default function PropMerging({ notifications, activities, contacts }: Pro
                                         >
                                             <div>
                                                 <span className="text-sm font-medium">{contact.name}</span>
-                                                <span className="ml-2 text-xs text-muted-foreground">ID: {contact.id}</span>
+                                                <span className="ml-2 text-xs text-muted-foreground">
+                                                    {t('ID:')} {contact.id}
+                                                </span>
                                             </div>
                                             <Badge variant="outline" className="font-mono text-xs">
                                                 {contact.updated}
@@ -194,14 +185,15 @@ export default function PropMerging({ notifications, activities, contacts }: Pro
                                     ))}
                                 </div>
                             ) : (
-                                <p className="text-sm text-muted-foreground">{'Click "Fetch Next Contact" to start loading.'}</p>
+                                <p className="text-sm text-muted-foreground">{t('Click "Fetch Next Contact" to start loading.')}</p>
                             )}
 
                             <div className="rounded-lg border border-black/5 bg-neutral-50/80 p-3 font-mono text-xs dark:border-white/5 dark:bg-neutral-900/80">
                                 <p>
-                                    Each fetch returns all known contacts with fresh timestamps plus one new contact. <code>matchOn('id')</code>{' '}
-                                    handles both at once: new IDs are appended, existing IDs are updated in place (blue highlight). After 5 fetches
-                                    the pool is full, so every fetch only updates.
+                                    <Rich
+                                        text="Each fetch returns all known contacts with fresh timestamps plus one new contact. <plain>matchOn('id')</plain> handles both at once: new IDs are appended, existing IDs are updated in place (blue highlight). After 5 fetches the pool is full, so every fetch only updates."
+                                        components={{ plain: <code /> }}
+                                    />
                                 </p>
                             </div>
                         </div>

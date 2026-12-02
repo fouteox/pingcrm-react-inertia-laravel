@@ -1,10 +1,11 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
+import fr from './partial-reloads.fr';
 
 type PartialReloadsPageProps = {
     users: Array<{ id: number; name: string; role: string }>;
@@ -16,7 +17,7 @@ type PartialReloadsPageProps = {
 type LogEntry = { id: number; text: string };
 
 export default function PartialReloads({ users, stats, timestamp, randomNumber }: PartialReloadsPageProps) {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
     const [eventLog, setEventLog] = useState<LogEntry[]>([]);
 
     function log(message: string) {
@@ -35,14 +36,14 @@ export default function PartialReloads({ users, stats, timestamp, randomNumber }
                     docs="data-props/partial-reloads"
                     controller="app/Http/Controllers/Feature/DataLoadingController.php"
                 >
-                    Selectively reload specific props using <code className="text-xs">only</code> and <code className="text-xs">except</code>.
+                    <Rich text="Selectively reload specific props using <code>only</code> and <code>except</code>." />
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <FeatureCard title="Current Props" description="Each prop updates independently when reloaded.">
+                    <FeatureCard title={t('Current Props')} description={t('Each prop updates independently when reloaded.')}>
                         <div className="space-y-4">
                             <div>
-                                <h4 className="mb-1 text-sm font-semibold">Users</h4>
+                                <h4 className="mb-1 text-sm font-semibold">{t('Users')}</h4>
                                 <div className="space-y-1">
                                     {users.map((user) => (
                                         <div key={user.id} className="flex items-center justify-between rounded bg-muted/50 px-2 py-1 text-sm">
@@ -56,20 +57,24 @@ export default function PartialReloads({ users, stats, timestamp, randomNumber }
                             </div>
 
                             <div>
-                                <h4 className="mb-1 text-sm font-semibold">Stats</h4>
+                                <h4 className="mb-1 text-sm font-semibold">{t('Stats')}</h4>
                                 <div className="flex gap-3">
-                                    <Badge variant="secondary">Total: {stats.total}</Badge>
-                                    <Badge variant="secondary">Favorites: {stats.favorites}</Badge>
+                                    <Badge variant="secondary">
+                                        {t('Total:')} {stats.total}
+                                    </Badge>
+                                    <Badge variant="secondary">
+                                        {t('Favorites:')} {stats.favorites}
+                                    </Badge>
                                 </div>
                             </div>
 
                             <div className="flex items-center gap-4">
                                 <div>
-                                    <span className="text-xs text-muted-foreground">Timestamp</span>
+                                    <span className="text-xs text-muted-foreground">{t('Timestamp')}</span>
                                     <p className="font-mono text-sm">{timestamp}</p>
                                 </div>
                                 <div>
-                                    <span className="text-xs text-muted-foreground">Random</span>
+                                    <span className="text-xs text-muted-foreground">{t('Random')}</span>
                                     <p className="font-mono text-sm">{randomNumber}</p>
                                 </div>
                             </div>
@@ -77,12 +82,8 @@ export default function PartialReloads({ users, stats, timestamp, randomNumber }
                     </FeatureCard>
 
                     <FeatureCard
-                        title="Reload Controls"
-                        description={
-                            <>
-                                Use <code className="text-xs">only</code> and <code className="text-xs">except</code> to target specific props.
-                            </>
-                        }
+                        title={t('Reload Controls')}
+                        description={<Rich text="Use <code>only</code> and <code>except</code> to target specific props." />}
                     >
                         <div className="space-y-4">
                             <div className="space-y-2">
@@ -94,7 +95,7 @@ export default function PartialReloads({ users, stats, timestamp, randomNumber }
                                         onClick={() =>
                                             router.reload({
                                                 only: ['timestamp', 'randomNumber'],
-                                                onSuccess: () => log('Reloaded: timestamp + randomNumber'),
+                                                onSuccess: () => log(t('Reloaded: {{props}}', { props: 'timestamp + randomNumber' })),
                                             })
                                         }
                                     >
@@ -106,7 +107,7 @@ export default function PartialReloads({ users, stats, timestamp, randomNumber }
                                         onClick={() =>
                                             router.reload({
                                                 only: ['stats'],
-                                                onSuccess: () => log('Reloaded: stats'),
+                                                onSuccess: () => log(t('Reloaded: {{props}}', { props: 'stats' })),
                                             })
                                         }
                                     >
@@ -118,7 +119,7 @@ export default function PartialReloads({ users, stats, timestamp, randomNumber }
                                         onClick={() =>
                                             router.reload({
                                                 only: ['users'],
-                                                onSuccess: () => log('Reloaded: users'),
+                                                onSuccess: () => log(t('Reloaded: {{props}}', { props: 'users' })),
                                             })
                                         }
                                     >
@@ -136,7 +137,7 @@ export default function PartialReloads({ users, stats, timestamp, randomNumber }
                                         onClick={() =>
                                             router.reload({
                                                 except: ['users'],
-                                                onSuccess: () => log('Reloaded all except: users'),
+                                                onSuccess: () => log(t('Reloaded all except: {{props}}', { props: 'users' })),
                                             })
                                         }
                                     >
@@ -148,7 +149,7 @@ export default function PartialReloads({ users, stats, timestamp, randomNumber }
                                         onClick={() =>
                                             router.reload({
                                                 except: ['stats', 'users'],
-                                                onSuccess: () => log('Reloaded all except: stats + users'),
+                                                onSuccess: () => log(t('Reloaded all except: {{props}}', { props: 'stats + users' })),
                                             })
                                         }
                                     >
@@ -158,8 +159,8 @@ export default function PartialReloads({ users, stats, timestamp, randomNumber }
                             </div>
 
                             <div className="space-y-2">
-                                <h4 className="text-sm font-semibold">Full Reload</h4>
-                                <Button onClick={() => router.reload({ onSuccess: () => log('Full reload') })}>Reload All Props</Button>
+                                <h4 className="text-sm font-semibold">{t('Full Reload')}</h4>
+                                <Button onClick={() => router.reload({ onSuccess: () => log(t('Full reload')) })}>{t('Reload All Props')}</Button>
                             </div>
                         </div>
                     </FeatureCard>
@@ -167,10 +168,10 @@ export default function PartialReloads({ users, stats, timestamp, randomNumber }
                     <FeatureCard
                         infoCard
                         className="lg:col-span-2"
-                        title="Event Log"
+                        title={t('Event Log')}
                         headerAction={
                             <Button variant="ghost" size="sm" onClick={() => setEventLog([])}>
-                                Clear
+                                {t('Clear')}
                             </Button>
                         }
                     >
@@ -183,7 +184,7 @@ export default function PartialReloads({ users, stats, timestamp, randomNumber }
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-xs text-muted-foreground">Click buttons above to see reload events.</p>
+                            <p className="text-xs text-muted-foreground">{t('Click buttons above to see reload events.')}</p>
                         )}
                     </FeatureCard>
                 </div>

@@ -1,13 +1,14 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { preserveState } from '@/wayfinder/App/Http/Controllers/Feature/NavigationController';
+import fr from './preserve-state.fr';
 
 type PreserveStatePageProps = {
     serverCounter: number;
@@ -18,7 +19,7 @@ const OUTLINE_LINK =
     'inline-flex items-center rounded-md border border-black/10 bg-background px-3 py-1.5 text-sm hover:bg-accent dark:border-white/10';
 
 export default function PreserveState({ serverCounter, timestamp }: PreserveStatePageProps) {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     const [localCounter, setLocalCounter] = useState(0);
     const [textInput, setTextInput] = useState('');
@@ -33,14 +34,17 @@ export default function PreserveState({ serverCounter, timestamp }: PreserveStat
                     docs="the-basics/manual-visits#state-preservation"
                     controller="app/Http/Controllers/Feature/NavigationController.php"
                 >
-                    Compare navigation with and without preserveState to see how local component state behaves.
+                    {t('Compare navigation with and without preserveState to see how local component state behaves.')}
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <FeatureCard title="Local Component State" description="These values live in the React component. They reset on full re-render.">
+                    <FeatureCard
+                        title={t('Local Component State')}
+                        description={t('These values live in the React component. They reset on full re-render.')}
+                    >
                         <div className="space-y-4">
                             <div className="flex items-center gap-3">
-                                <span className="text-sm font-medium">Counter:</span>
+                                <span className="text-sm font-medium">{t('Counter:')}</span>
                                 <Badge variant="outline" className="min-w-10 justify-center text-lg tabular-nums">
                                     {localCounter}
                                 </Badge>
@@ -48,23 +52,23 @@ export default function PreserveState({ serverCounter, timestamp }: PreserveStat
                                     +1
                                 </Button>
                                 <Button size="sm" variant="outline" onClick={() => setLocalCounter(0)}>
-                                    Reset
+                                    {t('Reset')}
                                 </Button>
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="text-input">Text input:</Label>
+                                <Label htmlFor="text-input">{t('Text input:')}</Label>
                                 <Input
                                     id="text-input"
                                     value={textInput}
                                     onChange={(event) => setTextInput(event.target.value)}
-                                    placeholder="Type something here..."
+                                    placeholder={t('Type something here...')}
                                 />
                             </div>
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard infoCard title="Server Props" description="These come from the server and always update.">
+                    <FeatureCard infoCard title={t('Server Props')} description={t('These come from the server and always update.')}>
                         <div className="space-y-3">
                             <div className="flex items-center justify-between">
                                 <span className="text-sm font-medium">serverCounter</span>
@@ -80,46 +84,47 @@ export default function PreserveState({ serverCounter, timestamp }: PreserveStat
                     <FeatureCard
                         infoCard
                         className="lg:col-span-2"
-                        title="Try It"
+                        title={t('Try It')}
                         description={
-                            <>
-                                Increment the counter and type some text, then click each button below. Notice how{' '}
-                                <code className="rounded bg-muted px-1 py-0.5 text-xs">preserveState</code> keeps local state while still updating
-                                server props.
-                            </>
+                            <Rich
+                                text="Increment the counter and type some text, then click each button below. Notice how <code>preserveState</code> keeps local state while still updating server props."
+                                components={{ code: <code className="rounded bg-muted px-1 py-0.5 text-xs" /> }}
+                            />
                         }
                     >
                         <div className="flex flex-wrap gap-3">
                             <div className="space-y-1">
                                 <Button variant="destructive" onClick={() => router.visit(preserveState())}>
-                                    Without preserveState
+                                    {t('Without preserveState')}
                                 </Button>
-                                <p className="text-xs text-muted-foreground">Counter & input reset to defaults.</p>
+                                <p className="text-xs text-muted-foreground">{t('Counter & input reset to defaults.')}</p>
                             </div>
                             <div className="space-y-1">
-                                <Button onClick={() => router.visit(preserveState(), { preserveState: true })}>With preserveState: true</Button>
-                                <p className="text-xs text-muted-foreground">Counter & input are preserved.</p>
+                                <Button onClick={() => router.visit(preserveState(), { preserveState: true })}>
+                                    {t('With preserveState: true')}
+                                </Button>
+                                <p className="text-xs text-muted-foreground">{t('Counter & input are preserved.')}</p>
                             </div>
                             <div className="space-y-1">
                                 <Button variant="secondary" onClick={() => router.reload()}>
                                     router.reload()
                                 </Button>
-                                <p className="text-xs text-muted-foreground">Reload preserves state by default.</p>
+                                <p className="text-xs text-muted-foreground">{t('Reload preserves state by default.')}</p>
                             </div>
                         </div>
 
                         <div className="mt-4 flex flex-wrap gap-3">
                             <div className="space-y-1">
                                 <Link href={preserveState()} className={OUTLINE_LINK}>
-                                    &lt;Link&gt; (no preserveState)
+                                    {t('<Link> (no preserveState)')}
                                 </Link>
-                                <p className="text-xs text-muted-foreground">State resets.</p>
+                                <p className="text-xs text-muted-foreground">{t('State resets.')}</p>
                             </div>
                             <div className="space-y-1">
                                 <Link href={preserveState()} preserveState className={OUTLINE_LINK}>
                                     &lt;Link preserveState&gt;
                                 </Link>
-                                <p className="text-xs text-muted-foreground">State preserved.</p>
+                                <p className="text-xs text-muted-foreground">{t('State preserved.')}</p>
                             </div>
                         </div>
                     </FeatureCard>

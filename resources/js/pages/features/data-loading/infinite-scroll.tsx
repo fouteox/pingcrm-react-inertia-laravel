@@ -1,11 +1,12 @@
 import { Head, InfiniteScroll as InfiniteScrollComponent, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
+import fr from './infinite-scroll.fr';
 
 type ShowcaseContact = {
     id: number;
@@ -52,21 +53,25 @@ function ContactRows({ contacts }: { contacts: ShowcaseContact[] }) {
 }
 
 function LoadingMore() {
-    return <div className="py-3 text-center text-sm text-muted-foreground">Loading more contacts...</div>;
+    const { t } = usePageTranslation(fr);
+
+    return <div className="py-3 text-center text-sm text-muted-foreground">{t('Loading more contacts...')}</div>;
 }
 
 function LoadMoreButton({ loading, fetch }: { loading: boolean; fetch: () => void }) {
+    const { t } = usePageTranslation(fr);
+
     return (
         <div className="pt-3 text-center">
             <Button variant="outline" disabled={loading} onClick={() => fetch()}>
-                {loading ? 'Loading...' : 'Load More'}
+                {loading ? t('Loading...') : t('Load More')}
             </Button>
         </div>
     );
 }
 
 export default function InfiniteScroll({ contacts }: InfiniteScrollPageProps) {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
     const [mode, setMode] = useState<ScrollMode>('auto');
     const [favoritesOnly, setFavoritesOnly] = useState(false);
 
@@ -90,10 +95,10 @@ export default function InfiniteScroll({ contacts }: InfiniteScrollPageProps) {
                     docs="data-props/infinite-scroll"
                     controller="app/Http/Controllers/Feature/DataLoadingController.php"
                 >
-                    Auto, manual, and manual-after modes using <code className="text-xs">Inertia::scroll()</code> with pagination.
+                    <Rich text="Auto, manual, and manual-after modes using <code>Inertia::scroll()</code> with pagination." />
                 </FeatureHeader>
 
-                <FeatureCard title="Scroll Mode" description="Switch between InfiniteScroll modes. The list below updates accordingly.">
+                <FeatureCard title={t('Scroll Mode')} description={t('Switch between InfiniteScroll modes. The list below updates accordingly.')}>
                     <div className="flex flex-wrap gap-2">
                         {scrollModes.map((scrollMode) => (
                             <Button
@@ -102,7 +107,7 @@ export default function InfiniteScroll({ contacts }: InfiniteScrollPageProps) {
                                 size="sm"
                                 onClick={() => setMode(scrollMode.value)}
                             >
-                                {scrollMode.label}
+                                {t(scrollMode.label)}
                             </Button>
                         ))}
                     </div>
@@ -110,8 +115,10 @@ export default function InfiniteScroll({ contacts }: InfiniteScrollPageProps) {
 
                 {mode === 'auto' && (
                     <FeatureCard
-                        title="Auto Mode"
-                        description="Loads more items automatically as you scroll near the bottom. The buffer (200px) triggers loading before you reach the end for a smoother experience."
+                        title={t('Auto Mode')}
+                        description={t(
+                            'Loads more items automatically as you scroll near the bottom. The buffer (200px) triggers loading before you reach the end for a smoother experience.',
+                        )}
                     >
                         <InfiniteScrollComponent data="contacts" className="space-y-2" buffer={200} preserveUrl loading={<LoadingMore />}>
                             <ContactRows contacts={contacts.data} />
@@ -120,7 +127,7 @@ export default function InfiniteScroll({ contacts }: InfiniteScrollPageProps) {
                 )}
 
                 {mode === 'manual' && (
-                    <FeatureCard title="Manual Mode" description="Click the button to load more items. No automatic loading.">
+                    <FeatureCard title={t('Manual Mode')} description={t('Click the button to load more items. No automatic loading.')}>
                         <InfiniteScrollComponent
                             data="contacts"
                             className="space-y-2"
@@ -130,7 +137,7 @@ export default function InfiniteScroll({ contacts }: InfiniteScrollPageProps) {
                                 hasMore ? (
                                     <LoadMoreButton loading={loading} fetch={fetch} />
                                 ) : (
-                                    <p className="pt-3 text-center text-sm text-muted-foreground">No more contacts.</p>
+                                    <p className="pt-3 text-center text-sm text-muted-foreground">{t('No more contacts.')}</p>
                                 )
                             }
                         >
@@ -140,7 +147,10 @@ export default function InfiniteScroll({ contacts }: InfiniteScrollPageProps) {
                 )}
 
                 {mode === 'manual-after' && (
-                    <FeatureCard title="Manual After 2 Pages" description="Auto-loads for the first 2 pages, then switches to a manual button.">
+                    <FeatureCard
+                        title={t('Manual After 2 Pages')}
+                        description={t('Auto-loads for the first 2 pages, then switches to a manual button.')}
+                    >
                         <InfiniteScrollComponent
                             data="contacts"
                             className="space-y-2"
@@ -158,12 +168,8 @@ export default function InfiniteScroll({ contacts }: InfiniteScrollPageProps) {
 
                 {mode === 'reset' && (
                     <FeatureCard
-                        title="Reset on Filter Change"
-                        description={
-                            <>
-                                Use <code className="text-xs">reset: ['contacts']</code> to clear loaded pages when filters change.
-                            </>
-                        }
+                        title={t('Reset on Filter Change')}
+                        description={<Rich text="Use <code>reset: ['contacts']</code> to clear loaded pages when filters change." />}
                     >
                         <div className="mb-4 flex items-center gap-2 rounded-md bg-muted p-3">
                             <input
@@ -174,7 +180,7 @@ export default function InfiniteScroll({ contacts }: InfiniteScrollPageProps) {
                                 className="size-4 rounded border"
                             />
                             <label htmlFor="favorites-filter" className="text-sm">
-                                Show favorites only
+                                {t('Show favorites only')}
                             </label>
                         </div>
 
@@ -184,7 +190,7 @@ export default function InfiniteScroll({ contacts }: InfiniteScrollPageProps) {
 
                         <div className="mt-4 space-y-2">
                             <CodeBlock
-                                title="Code"
+                                title={t('Code')}
                                 code={`
                                     router.reload({
                                       data: { favorites: '1' },
@@ -194,7 +200,10 @@ export default function InfiniteScroll({ contacts }: InfiniteScrollPageProps) {
                                 `}
                             />
                             <p className="text-sm text-muted-foreground">
-                                Without <code>reset</code>, new filtered results would merge with stale pages.
+                                <Rich
+                                    text="Without <plain>reset</plain>, new filtered results would merge with stale pages."
+                                    components={{ plain: <code /> }}
+                                />
                             </p>
                         </div>
                     </FeatureCard>

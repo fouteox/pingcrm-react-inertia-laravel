@@ -1,7 +1,6 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
@@ -9,7 +8,9 @@ import { InputError } from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { submitDottedKeys } from '@/wayfinder/App/Http/Controllers/Feature/FormController';
+import fr from './dotted-keys.fr';
 
 type Tag = {
     id: number;
@@ -17,7 +18,7 @@ type Tag = {
 };
 
 export default function DottedKeys() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
     const parsedData = usePage().flash.parsedData as Record<string, unknown> | undefined;
     const [tags, setTags] = useState<Tag[]>([{ id: 1, value: '' }]);
 
@@ -43,17 +44,14 @@ export default function DottedKeys() {
                     docs="the-basics/forms#dotted-key-notation"
                     controller="app/Http/Controllers/Feature/FormController.php"
                 >
-                    Nested objects, arrays, and escaped dots in form field names.
+                    {t('Nested objects, arrays, and escaped dots in form field names.')}
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <FeatureCard
-                        title="Nested Form Fields"
+                        title={t('Nested Form Fields')}
                         description={
-                            <>
-                                Dotted notation creates nested objects: <code className="text-xs">user.name</code> becomes{' '}
-                                <code className="text-xs">{'{ user: { name: ... } }'}</code>.
-                            </>
+                            <Rich text="Dotted notation creates nested objects: <code>user.name</code> becomes <code>{ user: { name: ... } }</code>." />
                         }
                     >
                         <Form {...submitDottedKeys.form()} className="space-y-6">
@@ -61,15 +59,15 @@ export default function DottedKeys() {
                                 <>
                                     <fieldset className="space-y-3 rounded-lg border border-black/10 p-4 dark:border-white/10">
                                         <legend className="px-2 text-sm font-semibold">
-                                            User (<code className="text-xs">user.*</code>)
+                                            <Rich text="User (<code>user.*</code>)" />
                                         </legend>
                                         <div className="space-y-2">
-                                            <Label htmlFor="dk-user-name">Name</Label>
+                                            <Label htmlFor="dk-user-name">{t('Name')}</Label>
                                             <Input id="dk-user-name" name="user.name" placeholder="John Doe" />
                                             <InputError message={errors['user.name']} />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label htmlFor="dk-user-email">Email</Label>
+                                            <Label htmlFor="dk-user-email">{t('Email')}</Label>
                                             <Input id="dk-user-email" type="text" name="user.email" placeholder="john@example.com" />
                                             <InputError message={errors['user.email']} />
                                         </div>
@@ -77,15 +75,15 @@ export default function DottedKeys() {
 
                                     <fieldset className="space-y-3 rounded-lg border border-black/10 p-4 dark:border-white/10">
                                         <legend className="px-2 text-sm font-semibold">
-                                            Address (<code className="text-xs">address.*</code>)
+                                            <Rich text="Address (<code>address.*</code>)" />
                                         </legend>
                                         <div className="space-y-2">
-                                            <Label htmlFor="dk-address-street">Street</Label>
+                                            <Label htmlFor="dk-address-street">{t('Street')}</Label>
                                             <Input id="dk-address-street" name="address.street" placeholder="123 Main St" />
                                             <InputError message={errors['address.street']} />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label htmlFor="dk-address-city">City</Label>
+                                            <Label htmlFor="dk-address-city">{t('City')}</Label>
                                             <Input id="dk-address-city" name="address.city" placeholder="Springfield" />
                                             <InputError message={errors['address.city']} />
                                         </div>
@@ -93,23 +91,23 @@ export default function DottedKeys() {
 
                                     <fieldset className="space-y-3 rounded-lg border border-black/10 p-4 dark:border-white/10">
                                         <legend className="px-2 text-sm font-semibold">
-                                            Tags (<code className="text-xs">tags[]</code>)
+                                            <Rich text="Tags (<code>tags[]</code>)" />
                                         </legend>
                                         {tags.map((tag, index) => (
                                             <div key={tag.id} className="flex items-center gap-2">
                                                 <Input
                                                     name="tags[]"
-                                                    aria-label={`Tag ${index + 1}`}
+                                                    aria-label={t('Tag {{number}}', { number: index + 1 })}
                                                     value={tag.value}
                                                     onChange={(event) => updateTag(tag.id, event.target.value)}
-                                                    placeholder={`Tag ${index + 1}`}
+                                                    placeholder={t('Tag {{number}}', { number: index + 1 })}
                                                 />
                                                 {tags.length > 1 && (
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
                                                         size="icon"
-                                                        aria-label={`Remove tag ${index + 1}`}
+                                                        aria-label={t('Remove tag {{number}}', { number: index + 1 })}
                                                         onClick={() => removeTag(tag.id)}
                                                     >
                                                         <X className="size-4" />
@@ -119,16 +117,16 @@ export default function DottedKeys() {
                                         ))}
                                         <Button type="button" variant="outline" size="sm" onClick={addTag}>
                                             <Plus className="mr-1 size-4" />
-                                            Add Tag
+                                            {t('Add Tag')}
                                         </Button>
                                     </fieldset>
 
                                     <div className="flex items-center gap-2 pt-2">
                                         <Button type="submit" disabled={processing}>
-                                            {processing ? 'Submitting...' : 'Submit'}
+                                            {processing ? t('Submitting...') : t('Submit')}
                                         </Button>
-                                        {isDirty && <span className="text-sm text-muted-foreground">Unsaved changes</span>}
-                                        {recentlySuccessful && <span className="text-sm text-green-600">Saved!</span>}
+                                        {isDirty && <span className="text-sm text-muted-foreground">{t('Unsaved changes')}</span>}
+                                        {recentlySuccessful && <span className="text-sm text-green-600">{t('Saved!')}</span>}
                                     </div>
                                 </>
                             )}
@@ -136,18 +134,22 @@ export default function DottedKeys() {
                     </FeatureCard>
 
                     <div className="space-y-6">
-                        <FeatureCard infoCard title="Parsed Request Data" description="The server echoes back the parsed data structure via flash.">
+                        <FeatureCard
+                            infoCard
+                            title={t('Parsed Request Data')}
+                            description={t('The server echoes back the parsed data structure via flash.')}
+                        >
                             {parsedData ? (
                                 <CodeBlock code={JSON.stringify(parsedData, null, 2)} />
                             ) : (
-                                <p className="text-sm text-muted-foreground">Submit the form to see the parsed data structure.</p>
+                                <p className="text-sm text-muted-foreground">{t('Submit the form to see the parsed data structure.')}</p>
                             )}
                         </FeatureCard>
 
-                        <FeatureCard infoCard title="How It Works">
+                        <FeatureCard infoCard title={t('How It Works')}>
                             <div className="space-y-3 text-sm text-muted-foreground">
                                 <CodeBlock
-                                    title="Nested Objects"
+                                    title={t('Nested Objects')}
                                     code={`
                                         <input name="user.name" />
                                         <input name="user.email" />
@@ -155,7 +157,7 @@ export default function DottedKeys() {
                                     `}
                                 />
                                 <CodeBlock
-                                    title="Array Fields"
+                                    title={t('Array Fields')}
                                     code={`
                                         <input name="tags[]" />
                                         <input name="tags[]" />
@@ -163,7 +165,7 @@ export default function DottedKeys() {
                                     `}
                                 />
                                 <CodeBlock
-                                    title="Escaped Dots"
+                                    title={t('Escaped Dots')}
                                     code={`
                                         <input name="config\\.version" />
                                         // Submits: { "config.version": "1.0" }

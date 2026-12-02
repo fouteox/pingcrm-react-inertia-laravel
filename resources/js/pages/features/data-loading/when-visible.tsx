@@ -1,9 +1,10 @@
 import { Head, WhenVisible as WhenVisibleComponent } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
+import fr from './when-visible.fr';
 
 type WhenVisiblePageProps = {
     section1?: Array<{ id: number; name: string }>;
@@ -31,7 +32,7 @@ function Spacer({ children }: { children: ReactNode }) {
 }
 
 export default function WhenVisible({ section1, section2, section3 }: WhenVisiblePageProps) {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     return (
         <>
@@ -43,26 +44,25 @@ export default function WhenVisible({ section1, section2, section3 }: WhenVisibl
                     docs="data-props/load-when-visible"
                     controller="app/Http/Controllers/Feature/DataLoadingController.php"
                 >
-                    Viewport-triggered data loading using <code className="text-xs">Inertia::optional()</code> +{' '}
-                    <code className="text-xs">&lt;WhenVisible&gt;</code>.
+                    <Rich text={'Viewport-triggered data loading using <code>Inertia::optional()</code> + <code>&lt;WhenVisible&gt;</code>.'} />
                 </FeatureHeader>
 
                 <FeatureCard
-                    title="How It Works"
+                    title={t('How It Works')}
                     description={
-                        <>
-                            Each section below uses <code className="text-xs">Inertia::optional()</code> on the server and{' '}
-                            <code className="text-xs">&lt;WhenVisible&gt;</code> on the client. Data is only fetched when the component scrolls into
-                            the viewport.
-                        </>
+                        <Rich
+                            text={
+                                'Each section below uses <code>Inertia::optional()</code> on the server and <code>&lt;WhenVisible&gt;</code> on the client. Data is only fetched when the component scrolls into the viewport.'
+                            }
+                        />
                     }
                 >
-                    <p className="text-sm text-muted-foreground">Scroll down to trigger each section. Each has a simulated server delay.</p>
+                    <p className="text-sm text-muted-foreground">{t('Scroll down to trigger each section. Each has a simulated server delay.')}</p>
                 </FeatureCard>
 
-                <Spacer>&#8595; Scroll down to trigger lazy loading</Spacer>
+                <Spacer>&#8595; {t('Scroll down to trigger lazy loading')}</Spacer>
 
-                <FeatureCard title="Recent Contacts">
+                <FeatureCard title={t('Recent Contacts')}>
                     <WhenVisibleComponent data="section1" fallback={<RowsSkeleton rows={3} />}>
                         <div className="space-y-2">
                             {section1?.map((contact) => (
@@ -77,15 +77,11 @@ export default function WhenVisible({ section1, section2, section3 }: WhenVisibl
                     </WhenVisibleComponent>
                 </FeatureCard>
 
-                <Spacer>&#8595; Keep scrolling</Spacer>
+                <Spacer>&#8595; {t('Keep scrolling')}</Spacer>
 
                 <FeatureCard
-                    title="Statistics"
-                    description={
-                        <>
-                            Loaded with <code className="text-xs">{'buffer={200}'}</code>. Starts loading 200px before visible.
-                        </>
-                    }
+                    title={t('Statistics')}
+                    description={<Rich text="Loaded with <code>buffer={200}</code>. Starts loading 200px before visible." />}
                 >
                     <WhenVisibleComponent
                         data="section2"
@@ -98,15 +94,19 @@ export default function WhenVisible({ section1, section2, section3 }: WhenVisibl
                         }
                     >
                         <div className="flex flex-wrap gap-3">
-                            <Badge variant="secondary">Total Contacts: {section2?.totalContacts}</Badge>
-                            <Badge variant="secondary">Generated: {section2?.generated}</Badge>
+                            <Badge variant="secondary">
+                                {t('Total Contacts:')} {section2?.totalContacts}
+                            </Badge>
+                            <Badge variant="secondary">
+                                {t('Generated:')} {section2?.generated}
+                            </Badge>
                         </div>
                     </WhenVisibleComponent>
                 </FeatureCard>
 
-                <Spacer>&#8595; Almost there</Spacer>
+                <Spacer>&#8595; {t('Almost there')}</Spacer>
 
-                <FeatureCard title="Favorite Contacts">
+                <FeatureCard title={t('Favorite Contacts')}>
                     <WhenVisibleComponent data="section3" fallback={<RowsSkeleton rows={5} />}>
                         {section3?.length ? (
                             <div className="space-y-2">
@@ -118,7 +118,7 @@ export default function WhenVisible({ section1, section2, section3 }: WhenVisibl
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-sm text-muted-foreground">No favorite contacts found.</p>
+                            <p className="text-sm text-muted-foreground">{t('No favorite contacts found.')}</p>
                         )}
                     </WhenVisibleComponent>
                 </FeatureCard>

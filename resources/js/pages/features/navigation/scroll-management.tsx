@@ -1,10 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useTranslation } from 'react-i18next';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { scrollManagement } from '@/wayfinder/routes/features/navigation';
+import fr from './scroll-management.fr';
 
 type ScrollManagementPageProps = {
     timestamp: string;
@@ -12,7 +13,7 @@ type ScrollManagementPageProps = {
 };
 
 export default function ScrollManagement({ items }: ScrollManagementPageProps) {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     return (
         <>
@@ -24,17 +25,17 @@ export default function ScrollManagement({ items }: ScrollManagementPageProps) {
                     docs="advanced/scroll-management"
                     controller="app/Http/Controllers/Feature/NavigationController.php"
                 >
-                    Inertia resets scroll position to the top on every page visit and restores it during back/forward navigation.
+                    {t('Inertia resets scroll position to the top on every page visit and restores it during back/forward navigation.')}
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <FeatureCard
-                        title="Scroll Behavior"
-                        description="By default, scroll resets to the top on navigation. Use preserveScroll to keep the current position."
+                        title={t('Scroll Behavior')}
+                        description={t('By default, scroll resets to the top on navigation. Use preserveScroll to keep the current position.')}
                     >
                         <div className="space-y-4">
                             <div className="space-y-2">
-                                <h4 className="text-sm font-semibold">Default (resets scroll)</h4>
+                                <h4 className="text-sm font-semibold">{t('Default (resets scroll)')}</h4>
                                 <div className="flex items-center gap-2">
                                     <Button variant="outline" size="sm" onClick={() => router.visit(scrollManagement.url())}>
                                         router.visit()
@@ -63,7 +64,7 @@ export default function ScrollManagement({ items }: ScrollManagementPageProps) {
 
                             <div className="space-y-2">
                                 <h4 className="text-sm font-semibold">preserveScroll: callback</h4>
-                                <p className="text-xs text-muted-foreground">Dynamically decide based on the response.</p>
+                                <p className="text-xs text-muted-foreground">{t('Dynamically decide based on the response.')}</p>
                                 <Button
                                     variant="outline"
                                     size="sm"
@@ -79,11 +80,16 @@ export default function ScrollManagement({ items }: ScrollManagementPageProps) {
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard title="Scroll Regions" description="Track scroll position for elements with overflow, not just the document.">
+                    <FeatureCard
+                        title={t('Scroll Regions')}
+                        description={t('Track scroll position for elements with overflow, not just the document.')}
+                    >
                         <div className="space-y-3">
                             <p className="text-xs text-muted-foreground">
-                                Add the <code>scroll-region</code> attribute to any scrollable container. Inertia will track and restore its scroll
-                                position during back/forward navigation.
+                                <Rich
+                                    text="Add the <plain>scroll-region</plain> attribute to any scrollable container. Inertia will track and restore its scroll position during back/forward navigation."
+                                    components={{ plain: <code /> }}
+                                />
                             </p>
                             <div
                                 scroll-region=""
@@ -102,7 +108,9 @@ export default function ScrollManagement({ items }: ScrollManagementPageProps) {
                                 ))}
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                Scroll down in the list above, navigate away, then use the browser back button. The scroll position will be restored.
+                                {t(
+                                    'Scroll down in the list above, navigate away, then use the browser back button. The scroll position will be restored.',
+                                )}
                             </p>
                         </div>
                     </FeatureCard>

@@ -2,7 +2,6 @@ import { Form, Head, useForm } from '@inertiajs/react';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
@@ -11,13 +10,15 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { cn } from '@/lib/utils';
 import { storeAccount } from '@/wayfinder/App/Http/Controllers/Feature/FormController';
+import fr from './precognition.fr';
 
 const FIELDS = ['username', 'email', 'password', 'password_confirmation'] as const;
 
 export default function Precognition() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     const [activeTab, setActiveTab] = useState<'useForm' | 'formComponent'>('useForm');
 
@@ -50,27 +51,27 @@ export default function Precognition() {
 
             <div className="flex h-full flex-1 flex-col gap-6">
                 <FeatureHeader title="Precognition" docs="the-basics/forms#precognition" controller="app/Http/Controllers/Feature/FormController.php">
-                    Real-time server-side validation on field change. No page submission needed.
+                    {t('Real-time server-side validation on field change. No page submission needed.')}
                 </FeatureHeader>
 
                 <div className="flex gap-2">
                     <Button variant={activeTab === 'useForm' ? 'default' : 'outline'} size="sm" onClick={() => setActiveTab('useForm')}>
-                        useForm + Precognition
+                        {t('useForm + Precognition')}
                     </Button>
                     <Button variant={activeTab === 'formComponent' ? 'default' : 'outline'} size="sm" onClick={() => setActiveTab('formComponent')}>
-                        Form Component + Precognition
+                        {t('Form Component + Precognition')}
                     </Button>
                 </div>
 
                 {activeTab === 'useForm' && (
                     <div className="grid gap-6 lg:grid-cols-2">
                         <FeatureCard
-                            title="Create Account (useForm)"
-                            description="Type in each field and tab away. Validation runs against the server in real time via precognition."
+                            title={t('Create Account (useForm)')}
+                            description={t('Type in each field and tab away. Validation runs against the server in real time via precognition.')}
                         >
                             <form className="space-y-4" onSubmit={submit}>
                                 <div className="space-y-2">
-                                    <Label htmlFor="p-username">Username</Label>
+                                    <Label htmlFor="p-username">{t('Username')}</Label>
                                     <div className="relative">
                                         <Input
                                             id="p-username"
@@ -90,13 +91,13 @@ export default function Precognition() {
                                     {form.invalid('username') ? (
                                         <p className="text-sm text-red-600">{form.errors.username}</p>
                                     ) : (
-                                        form.valid('username') && <p className="text-sm text-green-600">Username available!</p>
+                                        form.valid('username') && <p className="text-sm text-green-600">{t('Username available!')}</p>
                                     )}
-                                    <p className="text-xs text-muted-foreground">3-20 characters, letters, numbers, dashes only.</p>
+                                    <p className="text-xs text-muted-foreground">{t('3-20 characters, letters, numbers, dashes only.')}</p>
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="p-email">Email</Label>
+                                    <Label htmlFor="p-email">{t('Email')}</Label>
                                     <div className="relative">
                                         <Input
                                             id="p-email"
@@ -118,7 +119,7 @@ export default function Precognition() {
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="p-password">Password</Label>
+                                    <Label htmlFor="p-password">{t('Password')}</Label>
                                     <Input
                                         id="p-password"
                                         type="password"
@@ -130,12 +131,12 @@ export default function Precognition() {
                                     {form.invalid('password') ? (
                                         <p className="text-sm text-red-600">{form.errors.password}</p>
                                     ) : (
-                                        <p className="text-xs text-muted-foreground">Minimum 8 characters.</p>
+                                        <p className="text-xs text-muted-foreground">{t('Minimum 8 characters.')}</p>
                                     )}
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="p-password-confirmation">Confirm Password</Label>
+                                    <Label htmlFor="p-password-confirmation">{t('Confirm Password')}</Label>
                                     <Input
                                         id="p-password-confirmation"
                                         type="password"
@@ -154,14 +155,18 @@ export default function Precognition() {
 
                                 <div className="pt-2">
                                     <Button type="submit" disabled={form.processing || form.validating}>
-                                        {form.processing ? 'Creating...' : form.validating ? 'Validating...' : 'Create Account'}
+                                        {form.processing ? t('Creating...') : form.validating ? t('Validating...') : t('Create Account')}
                                     </Button>
                                 </div>
                             </form>
                         </FeatureCard>
 
                         <div className="space-y-6">
-                            <FeatureCard infoCard title="Precognition State" description="Real-time state from the precognition validation system.">
+                            <FeatureCard
+                                infoCard
+                                title={t('Precognition State')}
+                                description={t('Real-time state from the precognition validation system.')}
+                            >
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between">
                                         <span className="text-sm font-medium">validating</span>
@@ -178,7 +183,7 @@ export default function Precognition() {
                                 </div>
                             </FeatureCard>
 
-                            <FeatureCard infoCard title="Field Status" description="Per-field touched, valid, and invalid state.">
+                            <FeatureCard infoCard title={t('Field Status')} description={t('Per-field touched, valid, and invalid state.')}>
                                 <div className="space-y-3">
                                     {FIELDS.map((field) => (
                                         <div key={field} className="flex items-center justify-between text-sm">
@@ -207,8 +212,10 @@ export default function Precognition() {
 
                             <FeatureCard
                                 infoCard
-                                title="Actions"
-                                description="validate() only triggers a precognitive request when the field's value differs from its default. Unchanged fields are skipped."
+                                title={t('Actions')}
+                                description={t(
+                                    "validate() only triggers a precognitive request when the field's value differs from its default. Unchanged fields are skipped.",
+                                )}
                             >
                                 <div className="flex flex-wrap gap-2">
                                     <Button variant="outline" size="sm" onClick={() => form.touch('username')}>
@@ -232,20 +239,20 @@ export default function Precognition() {
                 {activeTab === 'formComponent' && (
                     <div className="grid gap-6 lg:grid-cols-2">
                         <FeatureCard
-                            title="Create Account (Form Component)"
+                            title={t('Create Account (Form Component)')}
                             description={
-                                <>
-                                    The <code className="text-xs">&lt;Form&gt;</code> component has built-in precognition support via{' '}
-                                    <code className="text-xs">validationTimeout</code> and render props like <code className="text-xs">validate</code>
-                                    , <code className="text-xs">valid</code>, <code className="text-xs">invalid</code>.
-                                </>
+                                <Rich
+                                    text={
+                                        'The <code>&lt;Form&gt;</code> component has built-in precognition support via <code>validationTimeout</code> and render props like <code>validate</code>, <code>valid</code>, <code>invalid</code>.'
+                                    }
+                                />
                             }
                         >
                             <Form action={storeAccount()} validationTimeout={500} className="space-y-4">
                                 {({ errors, processing, validating, validate, valid, invalid }) => (
                                     <>
                                         <div className="space-y-2">
-                                            <Label htmlFor="fc-username">Username</Label>
+                                            <Label htmlFor="fc-username">{t('Username')}</Label>
                                             <div className="relative">
                                                 <Input
                                                     id="fc-username"
@@ -262,11 +269,11 @@ export default function Precognition() {
                                                 </div>
                                             </div>
                                             <InputError message={errors.username} />
-                                            {valid('username') && <p className="text-sm text-green-600">Username available!</p>}
+                                            {valid('username') && <p className="text-sm text-green-600">{t('Username available!')}</p>}
                                         </div>
 
                                         <div className="space-y-2">
-                                            <Label htmlFor="fc-email">Email</Label>
+                                            <Label htmlFor="fc-email">{t('Email')}</Label>
                                             <div className="relative">
                                                 <Input
                                                     id="fc-email"
@@ -287,7 +294,7 @@ export default function Precognition() {
                                         </div>
 
                                         <div className="space-y-2">
-                                            <Label htmlFor="fc-password">Password</Label>
+                                            <Label htmlFor="fc-password">{t('Password')}</Label>
                                             <Input
                                                 id="fc-password"
                                                 type="password"
@@ -299,7 +306,7 @@ export default function Precognition() {
                                         </div>
 
                                         <div className="space-y-2">
-                                            <Label htmlFor="fc-password-confirm">Confirm Password</Label>
+                                            <Label htmlFor="fc-password-confirm">{t('Confirm Password')}</Label>
                                             <Input
                                                 id="fc-password-confirm"
                                                 type="password"
@@ -315,7 +322,7 @@ export default function Precognition() {
 
                                         <div className="pt-2">
                                             <Button type="submit" disabled={processing || validating}>
-                                                {processing ? 'Creating...' : validating ? 'Validating...' : 'Create Account'}
+                                                {processing ? t('Creating...') : validating ? t('Validating...') : t('Create Account')}
                                             </Button>
                                         </div>
                                     </>
@@ -324,10 +331,10 @@ export default function Precognition() {
                         </FeatureCard>
 
                         <div className="space-y-6">
-                            <FeatureCard infoCard title="Form Component vs useForm">
+                            <FeatureCard infoCard title={t('Form Component vs useForm')}>
                                 <div className="space-y-3 text-sm text-muted-foreground">
                                     <CodeBlock
-                                        title="Form Component"
+                                        title={t('Form Component')}
                                         code={`
                                             <Form
                                               action="/endpoint"
@@ -339,7 +346,7 @@ export default function Precognition() {
                                         `}
                                     />
                                     <CodeBlock
-                                        title="useForm"
+                                        title={t('useForm')}
                                         code={`
                                             const form = useForm('post', '/endpoint', { ... })
 
@@ -352,11 +359,12 @@ export default function Precognition() {
                                         `}
                                     />
                                     <p>
-                                        Both approaches provide the same precognition features. The{' '}
-                                        <code className="rounded bg-muted px-1 py-0.5 text-xs">&lt;Form&gt;</code> component uses native HTML inputs
-                                        and exposes validation via render props, while{' '}
-                                        <code className="rounded bg-muted px-1 py-0.5 text-xs">useForm</code> uses controlled inputs bound with{' '}
-                                        <code className="rounded bg-muted px-1 py-0.5 text-xs">setData</code>.
+                                        <Rich
+                                            text={
+                                                'Both approaches provide the same precognition features. The <pill>&lt;Form&gt;</pill> component uses native HTML inputs and exposes validation via render props, while <pill>useForm</pill> uses controlled inputs bound with <pill>setData</pill>.'
+                                            }
+                                            components={{ pill: <code className="rounded bg-muted px-1 py-0.5 text-xs" /> }}
+                                        />
                                     </p>
                                 </div>
                             </FeatureCard>

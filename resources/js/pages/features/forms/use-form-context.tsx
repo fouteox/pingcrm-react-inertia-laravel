@@ -1,15 +1,18 @@
 import { Form, Head } from '@inertiajs/react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { FormContextField } from '@/components/form-context-field';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { submitFormComponent } from '@/wayfinder/App/Http/Controllers/Feature/FormController';
+import fr from './use-form-context.fr';
+
+const PILL_CODE = { code: <code className="rounded bg-muted px-1 py-0.5 text-xs" /> };
 
 export default function UseFormContext() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     return (
         <>
@@ -21,17 +24,14 @@ export default function UseFormContext() {
                     docs="the-basics/forms#form-context"
                     controller="app/Http/Controllers/Feature/FormController.php"
                 >
-                    Access parent <code className="text-xs">&lt;Form&gt;</code> state from deeply nested child components. No prop drilling needed.
+                    <Rich text="Access parent <code>&lt;Form&gt;</code> state from deeply nested child components. No prop drilling needed." />
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <FeatureCard
-                        title="Parent Form"
+                        title={t('Parent Form')}
                         description={
-                            <>
-                                The <code className="text-xs">&lt;Form&gt;</code> wraps child <code className="text-xs">FormContextField</code>{' '}
-                                components that use <code className="text-xs">useFormContext()</code> to access form state.
-                            </>
+                            <Rich text="The <code>&lt;Form&gt;</code> wraps child <code>FormContextField</code> components that use <code>useFormContext()</code> to access form state." />
                         }
                     >
                         <Form {...submitFormComponent.form()} className="space-y-4">
@@ -40,20 +40,20 @@ export default function UseFormContext() {
                                     {/* SimpleFormRequest exige un rôle, que la démo ne propose pas de saisir. */}
                                     <input type="hidden" name="role" value="developer" />
 
-                                    <FormContextField name="name" label="Name" placeholder="Enter your name..." />
-                                    <FormContextField name="email" label="Email" type="text" placeholder="you@example.com" />
-                                    <FormContextField name="bio" label="Bio" placeholder="Tell us about yourself..." />
+                                    <FormContextField name="name" label={t('Name')} placeholder={t('Enter your name...')} />
+                                    <FormContextField name="email" label={t('Email')} type="text" placeholder="you@example.com" />
+                                    <FormContextField name="bio" label={t('Bio')} placeholder={t('Tell us about yourself...')} />
 
                                     <div className="flex items-center gap-2 pt-2">
                                         <Button type="submit" disabled={processing}>
-                                            {processing ? 'Submitting...' : 'Submit'}
+                                            {processing ? t('Submitting...') : t('Submit')}
                                         </Button>
-                                        {isDirty && <span className="text-sm text-muted-foreground">Unsaved changes</span>}
-                                        {recentlySuccessful && <span className="text-sm text-green-600">Saved!</span>}
+                                        {isDirty && <span className="text-sm text-muted-foreground">{t('Unsaved changes')}</span>}
+                                        {recentlySuccessful && <span className="text-sm text-green-600">{t('Saved!')}</span>}
                                     </div>
 
                                     <div className="mt-4 space-y-3 rounded-md border border-black/10 p-4 dark:border-white/10">
-                                        <h3 className="text-sm font-semibold">Parent Render Props</h3>
+                                        <h3 className="text-sm font-semibold">{t('Parent Render Props')}</h3>
                                         <div className="grid grid-cols-2 gap-2 text-sm">
                                             <div className="flex items-center justify-between">
                                                 <span>processing</span>
@@ -87,33 +87,36 @@ export default function UseFormContext() {
                     </FeatureCard>
 
                     <div className="space-y-6">
-                        <FeatureCard infoCard title="How It Works">
+                        <FeatureCard infoCard title={t('How It Works')}>
                             <div className="space-y-3 text-sm text-muted-foreground">
                                 <p>
-                                    <strong>1.</strong> The parent renders a{' '}
-                                    <code className="rounded bg-muted px-1 py-0.5 text-xs">&lt;Form&gt;</code> component.
+                                    <Rich
+                                        text="<strong>1.</strong> The parent renders a <code>&lt;Form&gt;</code> component."
+                                        components={PILL_CODE}
+                                    />
                                 </p>
                                 <p>
-                                    <strong>2.</strong> Child components call{' '}
-                                    <code className="rounded bg-muted px-1 py-0.5 text-xs">useFormContext()</code> to access the same form state.
+                                    <Rich
+                                        text="<strong>2.</strong> Child components call <code>useFormContext()</code> to access the same form state."
+                                        components={PILL_CODE}
+                                    />
                                 </p>
                                 <p>
-                                    <strong>3.</strong> No props need to be passed. Context is provided automatically via React context.
+                                    <Rich text="<strong>3.</strong> No props need to be passed. Context is provided automatically via React context." />
                                 </p>
                                 <p>
-                                    <strong>4.</strong> Children can read <code className="rounded bg-muted px-1 py-0.5 text-xs">errors</code>,{' '}
-                                    <code className="rounded bg-muted px-1 py-0.5 text-xs">processing</code>,{' '}
-                                    <code className="rounded bg-muted px-1 py-0.5 text-xs">isDirty</code>, and call{' '}
-                                    <code className="rounded bg-muted px-1 py-0.5 text-xs">validate()</code> /{' '}
-                                    <code className="rounded bg-muted px-1 py-0.5 text-xs">touch()</code>.
+                                    <Rich
+                                        text="<strong>4.</strong> Children can read <code>errors</code>, <code>processing</code>, <code>isDirty</code>, and call <code>validate()</code> / <code>touch()</code>."
+                                        components={PILL_CODE}
+                                    />
                                 </p>
                             </div>
                         </FeatureCard>
 
-                        <FeatureCard infoCard title="API Reference">
+                        <FeatureCard infoCard title={t('API Reference')}>
                             <div className="space-y-3">
                                 <CodeBlock
-                                    title="Child Component"
+                                    title={t('Child Component')}
                                     code={`
                                         import { useFormContext } from '@inertiajs/react'
 
@@ -123,7 +126,7 @@ export default function UseFormContext() {
                                     `}
                                 />
                                 <CodeBlock
-                                    title="Returns undefined outside Form"
+                                    title={t('Returns undefined outside Form')}
                                     code={`
                                         const form = useFormContext()
                                         // Returns undefined if not inside a <Form>

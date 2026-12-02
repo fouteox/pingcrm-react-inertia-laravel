@@ -1,6 +1,8 @@
 import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { FeatureCard } from '@/components/feature-card';
 import { Button } from '@/components/ui/button';
+import { usePageTranslation } from '@/hooks/use-page-translation';
+import fr from './event-log.fr';
 
 type EventLogEntry = { id: number; text: string };
 
@@ -64,15 +66,17 @@ type EventLogCardProps = {
 };
 
 export function EventLogCard({ entries, onClear, description, empty }: EventLogCardProps) {
+    const { t } = usePageTranslation(fr);
+
     return (
         <FeatureCard
             infoCard
             className="lg:col-span-2"
-            title="Event Log"
+            title={t('Event Log')}
             description={description}
             headerAction={
                 <Button variant="ghost" size="sm" onClick={onClear}>
-                    Clear
+                    {t('Clear')}
                 </Button>
             }
         >

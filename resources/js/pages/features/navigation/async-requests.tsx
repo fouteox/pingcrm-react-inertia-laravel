@@ -1,12 +1,13 @@
 import { Head, router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { cn } from '@/lib/utils';
 import { asyncRequests, asyncSlow } from '@/wayfinder/App/Http/Controllers/Feature/NavigationController';
+import fr from './async-requests.fr';
 
 type AsyncRequestsPageProps = {
     timestamp: string;
@@ -18,7 +19,7 @@ type LogEntry = {
 };
 
 export default function AsyncRequests({ timestamp }: AsyncRequestsPageProps) {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     const [eventLog, setEventLog] = useState<LogEntry[]>([]);
     const lastEntryId = useRef(0);
@@ -33,33 +34,33 @@ export default function AsyncRequests({ timestamp }: AsyncRequestsPageProps) {
 
     function sendSyncRequest() {
         const id = ++requestCounter.current;
-        log(`[#${id}] Sending SYNC request...`);
+        log(t('[#{{id}}] Sending SYNC request...', { id }));
 
         router.visit(asyncRequests(), {
             preserveScroll: true,
             preserveState: true,
-            onStart: () => log(`[#${id}] Started`),
-            onSuccess: () => log(`[#${id}] Completed`),
-            onCancel: () => log(`[#${id}] Cancelled (replaced by newer request)`),
+            onStart: () => log(t('[#{{id}}] Started', { id })),
+            onSuccess: () => log(t('[#{{id}}] Completed', { id })),
+            onCancel: () => log(t('[#{{id}}] Cancelled (replaced by newer request)', { id })),
         });
     }
 
     function sendAsyncRequest() {
         const id = ++requestCounter.current;
-        log(`[#${id}] Sending ASYNC request...`);
+        log(t('[#{{id}}] Sending ASYNC request...', { id }));
 
         router.visit(asyncRequests(), {
             async: true,
             preserveScroll: true,
             preserveState: true,
-            onStart: () => log(`[#${id}] Started (async)`),
-            onSuccess: () => log(`[#${id}] Completed (async)`),
+            onStart: () => log(t('[#{{id}}] Started (async)', { id })),
+            onSuccess: () => log(t('[#{{id}}] Completed (async)', { id })),
         });
     }
 
     function sendCancellable() {
         const id = ++requestCounter.current;
-        log(`[#${id}] Sending cancellable request (2s delay)...`);
+        log(t('[#{{id}}] Sending cancellable request (2s delay)...', { id }));
 
         router.get(
             asyncSlow(),
@@ -70,13 +71,13 @@ export default function AsyncRequests({ timestamp }: AsyncRequestsPageProps) {
                 onCancelToken: (token) => {
                     cancelToken.current = token;
                 },
-                onStart: () => log(`[#${id}] Started (cancellable)`),
+                onStart: () => log(t('[#{{id}}] Started (cancellable)', { id })),
                 onSuccess: () => {
-                    log(`[#${id}] Completed`);
+                    log(t('[#{{id}}] Completed', { id }));
                     cancelToken.current = null;
                 },
                 onCancel: () => {
-                    log(`[#${id}] Cancelled by user`);
+                    log(t('[#{{id}}] Cancelled by user', { id }));
                     cancelToken.current = null;
                 },
             },
@@ -87,7 +88,7 @@ export default function AsyncRequests({ timestamp }: AsyncRequestsPageProps) {
         if (cancelToken.current) {
             cancelToken.current.cancel();
         } else {
-            log('No active cancellable request');
+            log(t('No active cancellable request'));
         }
     }
 
@@ -106,57 +107,58 @@ export default function AsyncRequests({ timestamp }: AsyncRequestsPageProps) {
                     docs="the-basics/manual-visits"
                     controller="app/Http/Controllers/Feature/NavigationController.php"
                 >
-                    Request queuing behavior. Sync (default) vs async concurrent requests.
+                    {t('Request queuing behavior. Sync (default) vs async concurrent requests.')}
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <FeatureCard
-                        title="Synchronous (Default)"
-                        description="Each new request cancels any in-flight request. Click rapidly to see cancellation."
+                        title={t('Synchronous (Default)')}
+                        description={t('Each new request cancels any in-flight request. Click rapidly to see cancellation.')}
                     >
                         <div className="space-y-3">
-                            <Button onClick={sendSyncRequest}>Send Sync Request</Button>
-                            <p className="text-xs text-muted-foreground">Click multiple times quickly. Previous requests get cancelled.</p>
+                            <Button onClick={sendSyncRequest}>{t('Send Sync Request')}</Button>
+                            <p className="text-xs text-muted-foreground">{t('Click multiple times quickly. Previous requests get cancelled.')}</p>
                         </div>
                     </FeatureCard>
 
                     <FeatureCard
-                        title="Async (Concurrent)"
+                        title={t('Async (Concurrent)')}
                         description={
-                            <>
-                                With <code className="rounded bg-muted px-1 py-0.5 text-xs">async: true</code>, requests run concurrently without
-                                cancelling each other.
-                            </>
+                            <Rich
+                                text="With <code>async: true</code>, requests run concurrently without cancelling each other."
+                                components={{ code: <code className="rounded bg-muted px-1 py-0.5 text-xs" /> }}
+                            />
                         }
                     >
                         <div className="space-y-3">
-                            <Button onClick={sendAsyncRequest}>Send Async Request</Button>
-                            <p className="text-xs text-muted-foreground">Click multiple times. All requests complete independently.</p>
+                            <Button onClick={sendAsyncRequest}>{t('Send Async Request')}</Button>
+                            <p className="text-xs text-muted-foreground">{t('Click multiple times. All requests complete independently.')}</p>
                         </div>
                     </FeatureCard>
 
                     <FeatureCard
-                        title="Cancel Token"
+                        title={t('Cancel Token')}
                         description={
-                            <>
-                                Use <code className="rounded bg-muted px-1 py-0.5 text-xs">onCancelToken</code> to manually cancel a specific request.
-                            </>
+                            <Rich
+                                text="Use <code>onCancelToken</code> to manually cancel a specific request."
+                                components={{ code: <code className="rounded bg-muted px-1 py-0.5 text-xs" /> }}
+                            />
                         }
                     >
                         <div className="space-y-3">
                             <div className="flex gap-2">
-                                <Button onClick={sendCancellable}>Send Slow Request (2s)</Button>
+                                <Button onClick={sendCancellable}>{t('Send Slow Request (2s)')}</Button>
                                 <Button variant="destructive" onClick={cancelRequest}>
-                                    Cancel
+                                    {t('Cancel')}
                                 </Button>
                             </div>
-                            <p className="text-xs text-muted-foreground">Start a slow request, then cancel it before it completes.</p>
+                            <p className="text-xs text-muted-foreground">{t('Start a slow request, then cancel it before it completes.')}</p>
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard infoCard title="Server Response">
+                    <FeatureCard infoCard title={t('Server Response')}>
                         <div className="flex items-center gap-2">
-                            <span className="text-sm text-muted-foreground">Timestamp:</span>
+                            <span className="text-sm text-muted-foreground">{t('Timestamp:')}</span>
                             <Badge variant="outline">{timestamp}</Badge>
                         </div>
                     </FeatureCard>
@@ -164,10 +166,10 @@ export default function AsyncRequests({ timestamp }: AsyncRequestsPageProps) {
                     <FeatureCard
                         infoCard
                         className="lg:col-span-2"
-                        title="Request Log"
+                        title={t('Request Log')}
                         headerAction={
                             <Button variant="ghost" size="sm" onClick={clearLog}>
-                                Clear
+                                {t('Clear')}
                             </Button>
                         }
                     >
@@ -178,8 +180,8 @@ export default function AsyncRequests({ timestamp }: AsyncRequestsPageProps) {
                                         key={entry.id}
                                         className={cn(
                                             'rounded bg-muted px-2 py-1 font-mono text-xs',
-                                            entry.text.includes('Cancelled') && 'text-red-600 dark:text-red-400',
-                                            entry.text.includes('Completed') && 'text-green-600 dark:text-green-400',
+                                            entry.text.includes(t('Cancelled')) && 'text-red-600 dark:text-red-400',
+                                            entry.text.includes(t('Completed')) && 'text-green-600 dark:text-green-400',
                                         )}
                                     >
                                         {entry.text}
@@ -187,7 +189,7 @@ export default function AsyncRequests({ timestamp }: AsyncRequestsPageProps) {
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-xs text-muted-foreground">Click buttons above to see request flow.</p>
+                            <p className="text-xs text-muted-foreground">{t('Click buttons above to see request flow.')}</p>
                         )}
                     </FeatureCard>
                 </div>

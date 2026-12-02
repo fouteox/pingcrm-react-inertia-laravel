@@ -1,16 +1,19 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { instantVisitTarget } from '@/wayfinder/routes/features/navigation';
+import fr from './instant-visits.fr';
 
 type InstantVisitsPageProps = {
     sourceTimestamp: string;
     message: string;
 };
+
+type Translate = ReturnType<typeof usePageTranslation>['t'];
 
 const TARGET_COMPONENT = 'features/navigation/instant-visit-target';
 
@@ -22,31 +25,32 @@ function visitBasic() {
     });
 }
 
-function visitWithPlaceholderProps() {
+// Les props provisoires sont des textes affichés par la page cible : ils sont traduits ici, à leur construction.
+function visitWithPlaceholderProps(t: Translate) {
     router.visit(targetUrl, {
         component: TARGET_COMPONENT,
         pageProps: (_currentProps, sharedProps) => ({
             ...sharedProps,
-            greeting: 'Loading from server...',
-            serverTimestamp: 'Fetching...',
+            greeting: t('Loading from server...'),
+            serverTimestamp: t('Fetching...'),
             items: [],
         }),
     });
 }
 
-function visitWithCallbackProps() {
+function visitWithCallbackProps(t: Translate) {
     router.visit(targetUrl, {
         component: TARGET_COMPONENT,
         pageProps: (currentProps, sharedProps) => ({
             ...sharedProps,
-            greeting: `Navigating from source (was: "${String(currentProps.message)}")`,
-            serverTimestamp: 'Waiting for server...',
+            greeting: t('Navigating from source (was: "{{message}}")', { message: String(currentProps.message) }),
+            serverTimestamp: t('Waiting for server...'),
         }),
     });
 }
 
 export default function InstantVisits({ sourceTimestamp, message }: InstantVisitsPageProps) {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     return (
         <>
@@ -58,12 +62,11 @@ export default function InstantVisits({ sourceTimestamp, message }: InstantVisit
                     docs="the-basics/manual-visits#client-side-visits"
                     controller="app/Http/Controllers/Feature/NavigationController.php"
                 >
-                    Navigate to a component instantly before the server responds using <code className="text-xs">component</code> and{' '}
-                    <code className="text-xs">pageProps</code> options.
+                    <Rich text="Navigate to a component instantly before the server responds using <code>component</code> and <code>pageProps</code> options." />
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <FeatureCard infoCard title="Current Page State" description="Props on this page (used by the callback demo).">
+                    <FeatureCard infoCard title={t('Current Page State')} description={t('Props on this page (used by the callback demo).')}>
                         <div className="space-y-3">
                             <div className="flex items-center justify-between">
                                 <span className="text-sm font-medium">message</span>
@@ -78,37 +81,35 @@ export default function InstantVisits({ sourceTimestamp, message }: InstantVisit
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard infoCard title="How It Works">
+                    <FeatureCard infoCard title={t('How It Works')}>
                         <div className="space-y-3 text-xs">
                             <div className="rounded-md border border-black/10 p-2 dark:border-white/10">
-                                <p className="font-semibold">1. Instant swap</p>
-                                <p className="text-muted-foreground">The target component renders immediately with placeholder or shared props.</p>
-                            </div>
-                            <div className="rounded-md border border-black/10 p-2 dark:border-white/10">
-                                <p className="font-semibold">2. Server request</p>
-                                <p className="text-muted-foreground">The actual HTTP request fires in the background.</p>
-                            </div>
-                            <div className="rounded-md border border-black/10 p-2 dark:border-white/10">
-                                <p className="font-semibold">3. Props update</p>
+                                <p className="font-semibold">{t('1. Instant swap')}</p>
                                 <p className="text-muted-foreground">
-                                    When the server responds, real props silently replace the placeholders. Redirects also work correctly.
+                                    {t('The target component renders immediately with placeholder or shared props.')}
+                                </p>
+                            </div>
+                            <div className="rounded-md border border-black/10 p-2 dark:border-white/10">
+                                <p className="font-semibold">{t('2. Server request')}</p>
+                                <p className="text-muted-foreground">{t('The actual HTTP request fires in the background.')}</p>
+                            </div>
+                            <div className="rounded-md border border-black/10 p-2 dark:border-white/10">
+                                <p className="font-semibold">{t('3. Props update')}</p>
+                                <p className="text-muted-foreground">
+                                    {t('When the server responds, real props silently replace the placeholders. Redirects also work correctly.')}
                                 </p>
                             </div>
                         </div>
                     </FeatureCard>
 
                     <FeatureCard
-                        title="Basic Instant Visit"
+                        title={t('Basic Instant Visit')}
                         description={
-                            <>
-                                Provide a <code className="text-xs">component</code> name. The page swaps immediately with shared props. The target
-                                component should handle missing page-specific props gracefully (e.g. optional chaining). Server response replaces
-                                props when ready.
-                            </>
+                            <Rich text="Provide a <code>component</code> name. The page swaps immediately with shared props. The target component should handle missing page-specific props gracefully (e.g. optional chaining). Server response replaces props when ready." />
                         }
                     >
                         <div className="space-y-4">
-                            <Button onClick={visitBasic}>Visit Target (2s delay)</Button>
+                            <Button onClick={visitBasic}>{t('Visit Target (2s delay)')}</Button>
                             <CodeBlock
                                 code={`
                                     router.visit(targetUrl, {
@@ -120,17 +121,13 @@ export default function InstantVisits({ sourceTimestamp, message }: InstantVisit
                     </FeatureCard>
 
                     <FeatureCard
-                        title="With Placeholder Props"
+                        title={t('With Placeholder Props')}
                         description={
-                            <>
-                                Use <code className="text-xs">pageProps</code> callback to provide placeholder props. When{' '}
-                                <code className="text-xs">pageProps</code> is provided, shared props are not automatically carried over, so spread
-                                them yourself.
-                            </>
+                            <Rich text="Use <code>pageProps</code> callback to provide placeholder props. When <code>pageProps</code> is provided, shared props are not automatically carried over, so spread them yourself." />
                         }
                     >
                         <div className="space-y-4">
-                            <Button onClick={visitWithPlaceholderProps}>Visit with Placeholders</Button>
+                            <Button onClick={() => visitWithPlaceholderProps(t)}>{t('Visit with Placeholders')}</Button>
                             <CodeBlock
                                 code={`
                                     router.visit(targetUrl, {
@@ -147,16 +144,13 @@ export default function InstantVisits({ sourceTimestamp, message }: InstantVisit
                     </FeatureCard>
 
                     <FeatureCard
-                        title="Callback Props"
+                        title={t('Callback Props')}
                         description={
-                            <>
-                                Pass <code className="text-xs">pageProps</code> as a function. Receives current page props and shared props as
-                                arguments.
-                            </>
+                            <Rich text="Pass <code>pageProps</code> as a function. Receives current page props and shared props as arguments." />
                         }
                     >
                         <div className="space-y-4">
-                            <Button onClick={visitWithCallbackProps}>Visit with Callback</Button>
+                            <Button onClick={() => visitWithCallbackProps(t)}>{t('Visit with Callback')}</Button>
                             <CodeBlock
                                 code={`
                                     router.visit(targetUrl, {
@@ -172,12 +166,9 @@ export default function InstantVisits({ sourceTimestamp, message }: InstantVisit
                     </FeatureCard>
 
                     <FeatureCard
-                        title="Link Component"
+                        title={t('Link Component')}
                         description={
-                            <>
-                                Use the <code className="text-xs">component</code> prop on <code className="text-xs">&lt;Link&gt;</code> for
-                                declarative instant visits.
-                            </>
+                            <Rich text={'Use the <code>component</code> prop on <code>&lt;Link&gt;</code> for declarative instant visits.'} />
                         }
                     >
                         <div className="space-y-4">
@@ -186,7 +177,7 @@ export default function InstantVisits({ sourceTimestamp, message }: InstantVisit
                                 component={TARGET_COMPONENT}
                                 className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs hover:bg-primary/90"
                             >
-                                Link with component
+                                {t('Link with component')}
                             </Link>
                             <CodeBlock
                                 code={`
@@ -201,7 +192,7 @@ export default function InstantVisits({ sourceTimestamp, message }: InstantVisit
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard infoCard className="lg:col-span-2" title="API Reference">
+                    <FeatureCard infoCard className="lg:col-span-2" title={t('API Reference')}>
                         <div className="grid gap-3 sm:grid-cols-3">
                             <CodeBlock
                                 title="router.visit()"
@@ -223,7 +214,7 @@ export default function InstantVisits({ sourceTimestamp, message }: InstantVisit
                                 `}
                             />
                             <CodeBlock
-                                title="pageProps callback"
+                                title={t('pageProps callback')}
                                 code={`
                                     pageProps: (current, shared) => ({
                                       ...shared,

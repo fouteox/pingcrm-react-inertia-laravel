@@ -1,6 +1,5 @@
 import { Head, useHttp } from '@inertiajs/react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
@@ -8,7 +7,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { useHttpApi } from '@/wayfinder/App/Http/Controllers/Feature/HttpController';
+import fr from './use-http.fr';
 
 type ApiResponse = {
     message: string;
@@ -16,7 +17,7 @@ type ApiResponse = {
 };
 
 export default function UseHttp() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     const http = useHttp<{ name: string }, ApiResponse>({ name: '' });
     const [response, setResponse] = useState<ApiResponse | null>(null);
@@ -46,44 +47,39 @@ export default function UseHttp() {
 
             <div className="flex h-full flex-1 flex-col gap-6">
                 <FeatureHeader title="useHttp" docs="the-basics/http-requests" controller="app/Http/Controllers/Feature/HttpController.php">
-                    Non-Inertia HTTP requests with <code className="text-xs">useHttp()</code>. Like <code className="text-xs">useForm()</code> but
-                    returns JSON, no page visit.
+                    <Rich text="Non-Inertia HTTP requests with <code>useHttp()</code>. Like <code>useForm()</code> but returns JSON, no page visit." />
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <FeatureCard title="API Request Demo" description="Send a POST request to a JSON endpoint. No page navigation occurs.">
+                    <FeatureCard title={t('API Request Demo')} description={t('Send a POST request to a JSON endpoint. No page navigation occurs.')}>
                         <div className="space-y-4">
                             <div className="space-y-2">
-                                <Label htmlFor="name">Your Name</Label>
+                                <Label htmlFor="name">{t('Your Name')}</Label>
                                 <Input
                                     id="name"
                                     value={http.data.name}
                                     onChange={(event) => http.setData('name', event.target.value)}
-                                    placeholder="Enter your name..."
+                                    placeholder={t('Enter your name...')}
                                 />
                             </div>
                             <div className="flex items-center gap-2">
                                 <Button size="sm" disabled={http.processing} onClick={submitForm}>
-                                    {http.processing ? 'Sending...' : 'Send Request'}
+                                    {http.processing ? t('Sending...') : t('Send Request')}
                                 </Button>
                                 {http.processing && (
                                     <Button variant="destructive" size="sm" onClick={cancelRequest}>
-                                        Cancel
+                                        {t('Cancel')}
                                     </Button>
                                 )}
-                                {cancelled && <span className="text-sm text-muted-foreground">Request cancelled</span>}
+                                {cancelled && <span className="text-sm text-muted-foreground">{t('Request cancelled')}</span>}
                             </div>
                         </div>
                     </FeatureCard>
 
                     <FeatureCard
                         infoCard
-                        title="Reactive State"
-                        description={
-                            <>
-                                All the state properties from <code className="text-xs">useHttp()</code>.
-                            </>
-                        }
+                        title={t('Reactive State')}
+                        description={<Rich text="All the state properties from <code>useHttp()</code>." />}
                     >
                         <div className="space-y-2 text-sm">
                             <div className="flex items-center justify-between">
@@ -109,26 +105,28 @@ export default function UseHttp() {
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard infoCard title="Response" description="The JSON response from the API endpoint.">
+                    <FeatureCard infoCard title={t('Response')} description={t('The JSON response from the API endpoint.')}>
                         {response ? (
                             <CodeBlock code={JSON.stringify(response, null, 2)} />
                         ) : (
-                            <p className="text-xs text-muted-foreground">Send a request to see the response.</p>
+                            <p className="text-xs text-muted-foreground">{t('Send a request to see the response.')}</p>
                         )}
                     </FeatureCard>
 
-                    <FeatureCard infoCard title="useHttp vs useForm" description="When to use which.">
+                    <FeatureCard infoCard title={t('useHttp vs useForm')} description={t('When to use which.')}>
                         <div className="space-y-3 text-xs">
                             <div className="rounded-md border border-black/10 p-2 dark:border-white/10">
                                 <p className="font-semibold">useForm()</p>
                                 <p className="text-muted-foreground">
-                                    Triggers Inertia page visits. Server returns Inertia responses. Page component gets swapped.
+                                    {t('Triggers Inertia page visits. Server returns Inertia responses. Page component gets swapped.')}
                                 </p>
                             </div>
                             <div className="rounded-md border-2 border-primary p-2">
                                 <p className="font-semibold">useHttp()</p>
                                 <p className="text-muted-foreground">
-                                    Plain HTTP requests. Server returns JSON. No page navigation. Great for API endpoints, toggles, status checks.
+                                    {t(
+                                        'Plain HTTP requests. Server returns JSON. No page navigation. Great for API endpoints, toggles, status checks.',
+                                    )}
                                 </p>
                             </div>
                         </div>

@@ -1,12 +1,13 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useTranslation } from 'react-i18next';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { viewTransitions } from '@/wayfinder/App/Http/Controllers/Feature/NavigationController';
 import { dashboard } from '@/wayfinder/routes';
 import contacts from '@/wayfinder/routes/contacts';
 import organizations from '@/wayfinder/routes/organizations';
+import fr from './view-transitions.fr';
 
 const PAGES = [
     { title: 'Dashboard', href: dashboard.url() },
@@ -19,7 +20,7 @@ const PAGE_LINK =
     'flex items-center rounded-md border border-black/10 bg-background px-4 py-2 text-sm transition-colors hover:bg-accent dark:border-white/10';
 
 export default function ViewTransitions() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     return (
         <>
@@ -31,34 +32,35 @@ export default function ViewTransitions() {
                     docs="the-basics/view-transitions"
                     controller="app/Http/Controllers/Feature/NavigationController.php"
                 >
-                    Use the browser's native View Transitions API for smooth page navigation animations. Falls back to standard transitions in
-                    unsupported browsers.
+                    {t(
+                        "Use the browser's native View Transitions API for smooth page navigation animations. Falls back to standard transitions in unsupported browsers.",
+                    )}
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <FeatureCard
-                        title="With View Transitions"
+                        title={t('With View Transitions')}
                         description={
-                            <>
-                                These links use <code className="rounded bg-muted px-1 py-0.5 text-xs">viewTransition</code> for a smooth cross-fade
-                                animation.
-                            </>
+                            <Rich
+                                text="These links use <code>viewTransition</code> for a smooth cross-fade animation."
+                                components={{ code: <code className="rounded bg-muted px-1 py-0.5 text-xs" /> }}
+                            />
                         }
                     >
                         <div className="space-y-2">
                             {PAGES.map((page) => (
                                 <Link key={page.href} href={page.href} viewTransition className={PAGE_LINK}>
-                                    {page.title}
+                                    {t(page.title)}
                                 </Link>
                             ))}
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard title="Without View Transitions" description="Standard navigation. No cross-fade animation.">
+                    <FeatureCard title={t('Without View Transitions')} description={t('Standard navigation. No cross-fade animation.')}>
                         <div className="space-y-2">
                             {PAGES.map((page) => (
                                 <Link key={page.href} href={page.href} className={PAGE_LINK}>
-                                    {page.title}
+                                    {t(page.title)}
                                 </Link>
                             ))}
                         </div>
@@ -67,18 +69,18 @@ export default function ViewTransitions() {
                     <FeatureCard
                         infoCard
                         className="lg:col-span-2"
-                        title="Programmatic Visits"
+                        title={t('Programmatic Visits')}
                         description={
-                            <>
-                                Use <code className="rounded bg-muted px-1 py-0.5 text-xs">{'router.visit(url, { viewTransition: true })'}</code> for
-                                programmatic navigation with transitions.
-                            </>
+                            <Rich
+                                text="Use <code>router.visit(url, { viewTransition: true })</code> for programmatic navigation with transitions."
+                                components={{ code: <code className="rounded bg-muted px-1 py-0.5 text-xs" /> }}
+                            />
                         }
                     >
                         <div className="flex flex-wrap gap-2">
                             {PAGES.map((page) => (
                                 <Button key={page.href} variant="outline" onClick={() => router.visit(page.href, { viewTransition: true })}>
-                                    {page.title}
+                                    {t(page.title)}
                                 </Button>
                             ))}
                         </div>

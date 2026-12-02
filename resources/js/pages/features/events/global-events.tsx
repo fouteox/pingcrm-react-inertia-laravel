@@ -1,13 +1,14 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useLayoutEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { createEventLog, EventLogCard, useEventLog } from '@/components/event-log';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { globalEvents, globalEventsAction, visitCallbacks } from '@/wayfinder/App/Http/Controllers/Feature/EventController';
+import fr from './global-events.fr';
 
 // Au niveau du module : la page est remontée à chaque visite sans preserveState
 // et à chaque navigation dans l'historique, et le journal doit y survivre.
@@ -32,7 +33,7 @@ const OUTLINE_LINK =
     'inline-flex items-center rounded-md border border-black/10 bg-background px-3 py-1.5 text-sm hover:bg-accent dark:border-white/10';
 
 export default function GlobalEvents() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
     const { entries, log, clear } = useEventLog(globalEventLog);
 
     // Effet de layout plutôt que useEffect : l'événement navigate initial part
@@ -85,46 +86,49 @@ export default function GlobalEvents() {
                     docs="advanced/events#registering-listeners"
                     controller="app/Http/Controllers/Feature/EventController.php"
                 >
-                    Router event system with <code className="text-xs">router.on()</code>. Fires on every Inertia request.
+                    <Rich text="Router event system with <code>router.on()</code>. Fires on every Inertia request." />
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <FeatureCard title="Trigger Events" description="Perform actions and watch the event log update in real time.">
+                    <FeatureCard title={t('Trigger Events')} description={t('Perform actions and watch the event log update in real time.')}>
                         <div className="space-y-4">
                             <div className="flex flex-wrap gap-2">
                                 <Button size="sm" onClick={() => router.reload()}>
-                                    Reload Page
+                                    {t('Reload Page')}
                                 </Button>
                                 <Button
                                     variant="outline"
                                     size="sm"
                                     onClick={() => router.post(globalEventsAction.url(), {}, { preserveScroll: true })}
                                 >
-                                    POST Action
+                                    {t('POST Action')}
                                 </Button>
                                 <Link href={globalEvents.url({ query: { step: 2 } })} className={OUTLINE_LINK}>
-                                    Visit With Query
+                                    {t('Visit With Query')}
                                 </Link>
                                 <Link href={visitCallbacks.url()} className={OUTLINE_LINK}>
-                                    Navigate Away
+                                    {t('Navigate Away')}
                                 </Link>
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                Each action triggers a sequence of events: before → start → success/error → finish → navigate. The progress event only
-                                fires during file uploads.
+                                {t(
+                                    'Each action triggers a sequence of events: before → start → success/error → finish → navigate. The progress event only fires during file uploads.',
+                                )}
                             </p>
                             <p className="flex items-start gap-2 text-xs text-muted-foreground">
                                 <span className="shrink-0 rounded bg-indigo-500/10 px-2 py-1 text-[10px] leading-none font-semibold text-indigo-500">
                                     v3.9
                                 </span>
                                 <span>
-                                    The navigate event's <code>detail.type</code> tells you how the page was reached: <code>initial</code> on page
-                                    load, <code>visit</code> for visits that add a history entry, and <code>history</code> for back and forward.
+                                    <Rich
+                                        text="The navigate event's <plain>detail.type</plain> tells you how the page was reached: <plain>initial</plain> on page load, <plain>visit</plain> for visits that add a history entry, and <plain>history</plain> for back and forward."
+                                        components={{ plain: <code /> }}
+                                    />
                                 </span>
                             </p>
 
                             <CodeBlock
-                                title="Cleanup:"
+                                title={t('Cleanup:')}
                                 code={`
                                     useEffect(() => {
                                       const remove = router.on('before', (e) => {
@@ -139,7 +143,7 @@ export default function GlobalEvents() {
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard infoCard title="Available Events" description="All events fired by the Inertia router.">
+                    <FeatureCard infoCard title={t('Available Events')} description={t('All events fired by the Inertia router.')}>
                         <div className="grid grid-cols-2 gap-2">
                             {AVAILABLE_EVENTS.map((name) => (
                                 <Badge key={name} variant="outline" className="justify-center">
@@ -152,12 +156,8 @@ export default function GlobalEvents() {
                     <EventLogCard
                         entries={entries}
                         onClear={clear}
-                        description={
-                            <>
-                                Events captured by <code className="text-xs">router.on()</code> listeners registered on this page.
-                            </>
-                        }
-                        empty={<p className="text-xs text-muted-foreground">Trigger an action to see events.</p>}
+                        description={<Rich text="Events captured by <code>router.on()</code> listeners registered on this page." />}
+                        empty={<p className="text-xs text-muted-foreground">{t('Trigger an action to see events.')}</p>}
                     />
                 </div>
             </div>

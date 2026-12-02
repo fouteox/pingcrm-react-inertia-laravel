@@ -1,11 +1,12 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { bigIntegers, submitBigInteger } from '@/wayfinder/App/Http/Controllers/Feature/DataLoadingController';
+import fr from './big-integers.fr';
 
 type BigIntegersPageProps = {
     preserve: boolean;
@@ -15,7 +16,7 @@ type BigIntegersPageProps = {
 };
 
 export default function BigIntegers({ preserve, orderId, expectedOrderId, customerId }: BigIntegersPageProps) {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
     const { flash } = usePage();
 
     const isExact = String(orderId) === expectedOrderId;
@@ -31,15 +32,14 @@ export default function BigIntegers({ preserve, orderId, expectedOrderId, custom
 
             <div className="flex h-full flex-1 flex-col gap-6">
                 <FeatureHeader title="Big Integers" docs="advanced/big-integers" controller="app/Http/Controllers/Feature/DataLoadingController.php">
-                    JavaScript rounds integers outside its safe range while parsing JSON. With <code className="text-xs">preserveBigIntegers()</code>{' '}
-                    they arrive as native <code className="text-xs">BigInt</code> values instead.
+                    <Rich text="JavaScript rounds integers outside its safe range while parsing JSON. With <code>preserveBigIntegers()</code> they arrive as native <code>BigInt</code> values instead." />
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <FeatureCard
-                        title="Server Setting"
+                        title={t('Server Setting')}
                         badge="v3.8"
-                        description="Toggle big integer support for this response and watch the order ID change."
+                        description={t('Toggle big integer support for this response and watch the order ID change.')}
                     >
                         <div className="space-y-4">
                             <div className="flex items-center gap-2">
@@ -49,7 +49,7 @@ export default function BigIntegers({ preserve, orderId, expectedOrderId, custom
                                     nativeButton={false}
                                     render={<Link href={bigIntegers({ query: { preserve: 1 } })} preserveScroll />}
                                 >
-                                    Enabled
+                                    {t('Enabled')}
                                 </Button>
                                 <Button
                                     size="sm"
@@ -57,12 +57,12 @@ export default function BigIntegers({ preserve, orderId, expectedOrderId, custom
                                     nativeButton={false}
                                     render={<Link href={bigIntegers({ query: { preserve: 0 } })} preserveScroll />}
                                 >
-                                    Disabled
+                                    {t('Disabled')}
                                 </Button>
                             </div>
 
                             <CodeBlock
-                                title="Controller:"
+                                title={t('Controller:')}
                                 code={`
                                     return Inertia::render('Orders/Show', [
                                         'orderId' => 900719925474099988,
@@ -71,35 +71,44 @@ export default function BigIntegers({ preserve, orderId, expectedOrderId, custom
                             />
 
                             <p className="text-xs text-muted-foreground">
-                                You may also enable it for every response with the <code>preserve_big_integers</code> option in{' '}
-                                <code>config/inertia.php</code>.
+                                <Rich
+                                    text="You may also enable it for every response with the <plain>preserve_big_integers</plain> option in <plain>config/inertia.php</plain>."
+                                    components={{ plain: <code /> }}
+                                />
                             </p>
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard infoCard title="Received Props" description="What the page component receives from the server.">
+                    <FeatureCard infoCard title={t('Received Props')} description={t('What the page component receives from the server.')}>
                         <div className="space-y-4">
                             <div className="space-y-1">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-sm font-medium">Order ID</span>
+                                    <span className="text-sm font-medium">{t('Order ID')}</span>
                                     <Badge variant={isExact ? 'secondary' : 'destructive'} data-test="order-id-status">
-                                        {isExact ? 'Exact' : 'Rounded'}
+                                        {isExact ? t('Exact') : t('Rounded')}
                                     </Badge>
                                 </div>
                                 <p className="font-mono text-sm" data-test="order-id">
                                     {String(orderId)}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
-                                    typeof: <code data-test="order-id-type">{typeof orderId}</code> · sent as {expectedOrderId}
+                                    <Rich
+                                        text="typeof: <type>{{type}}</type> · sent as {{expected}}"
+                                        components={{ type: <code data-test="order-id-type" /> }}
+                                        values={{ type: typeof orderId, expected: expectedOrderId }}
+                                    />
                                 </p>
                             </div>
 
                             <div className="space-y-1">
-                                <span className="text-sm font-medium">Customer ID</span>
+                                <span className="text-sm font-medium">{t('Customer ID')}</span>
                                 <p className="font-mono text-sm">{customerId}</p>
                                 <p className="text-xs text-muted-foreground">
-                                    typeof: <code data-test="customer-id-type">{typeof customerId}</code> · integers within the safe range stay
-                                    regular numbers
+                                    <Rich
+                                        text="typeof: <type>{{type}}</type> · integers within the safe range stay regular numbers"
+                                        components={{ type: <code data-test="customer-id-type" /> }}
+                                        values={{ type: typeof customerId }}
+                                    />
                                 </p>
                             </div>
                         </div>
@@ -107,24 +116,25 @@ export default function BigIntegers({ preserve, orderId, expectedOrderId, custom
 
                     <FeatureCard
                         className="lg:col-span-2"
-                        title="Submitting Big Integers"
+                        title={t('Submitting Big Integers')}
                         description={
-                            <>
-                                A <code className="text-xs">BigInt</code> submitted through the router is sent as its digits, so the controller
-                                receives the exact value.
-                            </>
+                            <Rich text="A <code>BigInt</code> submitted through the router is sent as its digits, so the controller receives the exact value." />
                         }
                     >
                         <div className="space-y-4">
                             <div className="flex flex-wrap items-center gap-3">
                                 <Button size="sm" onClick={submitOrderId}>
-                                    Submit Order ID
+                                    {t('Submit Order ID')}
                                 </Button>
                                 {receivedOrderId && (
                                     <span className="text-sm" data-test="received-order-id">
-                                        Server received <code>{receivedOrderId}</code>
+                                        <Rich
+                                            text="Server received <plain>{{id}}</plain>"
+                                            components={{ plain: <code /> }}
+                                            values={{ id: receivedOrderId }}
+                                        />
                                         <Badge className="ml-2" variant={receivedOrderId === expectedOrderId ? 'secondary' : 'destructive'}>
-                                            {receivedOrderId === expectedOrderId ? 'Exact' : 'Rounded'}
+                                            {receivedOrderId === expectedOrderId ? t('Exact') : t('Rounded')}
                                         </Badge>
                                     </span>
                                 )}
@@ -133,7 +143,7 @@ export default function BigIntegers({ preserve, orderId, expectedOrderId, custom
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <div data-test="submit-client-code">
                                     <CodeBlock
-                                        title="Page component:"
+                                        title={t('Page component:')}
                                         code={`
                                             router.post('/orders', {
                                               id: 900719925474099988n,
@@ -142,7 +152,7 @@ export default function BigIntegers({ preserve, orderId, expectedOrderId, custom
                                     />
                                 </div>
                                 <CodeBlock
-                                    title="Controller:"
+                                    title={t('Controller:')}
                                     code={`
                                         $request->validate(['id' => ['required', 'integer']]);
 

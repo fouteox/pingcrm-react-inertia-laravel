@@ -1,10 +1,11 @@
 import { Head, usePoll } from '@inertiajs/react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
+import fr from './polling.fr';
 
 type PollingPageProps = {
     currentTime: string;
@@ -76,7 +77,7 @@ function useBackgroundPoll(background: PollBackground) {
 }
 
 export default function Polling({ currentTime, randomNumber, contactCount }: PollingPageProps) {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     const [pollMode, setPollMode] = useState<PollMode>('overlap');
     const [pollCount, setPollCount] = useState(0);
@@ -101,6 +102,7 @@ export default function Polling({ currentTime, randomNumber, contactCount }: Pol
     };
 
     const isPolling = polls[pollMode].polling;
+    const pollModeDescription = modes.find((mode) => mode.value === pollMode)?.description;
 
     function stopAll() {
         for (const poll of Object.values(polls)) {
@@ -158,23 +160,25 @@ export default function Polling({ currentTime, randomNumber, contactCount }: Pol
 
             <div className="flex h-full flex-1 flex-col gap-6">
                 <FeatureHeader title="Polling" docs="data-props/polling" controller="app/Http/Controllers/Feature/DataLoadingController.php">
-                    Periodic data refreshing with <code className="text-xs">usePoll()</code>. The <code className="text-xs">mode</code> option
-                    controls how concurrent requests are handled when responses take longer than the interval.
+                    <Rich text="Periodic data refreshing with <code>usePoll()</code>. The <code>mode</code> option controls how concurrent requests are handled when responses take longer than the interval." />
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <FeatureCard title="Polling Controls" description="Server sleeps 500-3000ms per request so you can see the modes diverge.">
+                    <FeatureCard
+                        title={t('Polling Controls')}
+                        description={t('Server sleeps 500-3000ms per request so you can see the modes diverge.')}
+                    >
                         <div className="space-y-4">
                             <div className="flex items-center gap-3">
                                 <Button onClick={togglePolling} variant={isPolling ? 'destructive' : 'default'}>
-                                    {isPolling ? 'Stop Polling' : 'Start Polling'}
+                                    {isPolling ? t('Stop Polling') : t('Start Polling')}
                                 </Button>
-                                <Badge variant={isPolling ? 'default' : 'secondary'}>{isPolling ? 'Active' : 'Stopped'}</Badge>
+                                <Badge variant={isPolling ? 'default' : 'secondary'}>{isPolling ? t('Active') : t('Stopped')}</Badge>
                             </div>
 
                             <div className="space-y-2">
                                 <p className="flex items-center gap-2 text-sm font-medium">
-                                    Mode
+                                    {t('Mode')}
                                     <span className="shrink-0 rounded bg-indigo-500/10 px-2 py-1 text-[10px] leading-none font-semibold text-indigo-500">
                                         v3.2
                                     </span>
@@ -191,45 +195,46 @@ export default function Polling({ currentTime, randomNumber, contactCount }: Pol
                                         </Button>
                                     ))}
                                 </div>
-                                <p className="text-xs text-muted-foreground">{modes.find((mode) => mode.value === pollMode)?.description}</p>
+                                <p className="text-xs text-muted-foreground">{pollModeDescription && t(pollModeDescription)}</p>
                             </div>
 
                             <div className="grid grid-cols-2 gap-3 text-sm">
                                 <div>
-                                    Poll count: <strong className="tabular-nums">{pollCount}</strong>
+                                    {t('Poll count:')} <strong className="tabular-nums">{pollCount}</strong>
                                 </div>
                                 <div>
-                                    In flight: <strong className="tabular-nums">{inFlight}</strong>
+                                    {t('In flight:')} <strong className="tabular-nums">{inFlight}</strong>
                                 </div>
                             </div>
 
                             <div className="rounded-lg border border-black/5 bg-neutral-50/80 p-3 font-mono text-xs dark:border-white/5 dark:bg-neutral-900/80">
                                 <p>
-                                    <strong>Tip:</strong> With <code>overlap</code> and a slow server, watch <em>In flight</em> climb past 1.{' '}
-                                    <code>cancel</code> keeps it at 1 by aborting, <code>rest</code> keeps it at 1 by waiting the interval after each
-                                    response.
+                                    <Rich
+                                        text="<strong>Tip:</strong> With <plain>overlap</plain> and a slow server, watch <em>In flight</em> climb past 1. <plain>cancel</plain> keeps it at 1 by aborting, <plain>rest</plain> keeps it at 1 by waiting the interval after each response."
+                                        components={{ plain: <code />, em: <em /> }}
+                                    />
                                 </p>
                             </div>
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard infoCard title="Live Data" description="These values refresh from the server on each poll cycle.">
+                    <FeatureCard infoCard title={t('Live Data')} description={t('These values refresh from the server on each poll cycle.')}>
                         <div className="space-y-4">
                             <div className="space-y-3">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-sm font-medium">Server Time</span>
+                                    <span className="text-sm font-medium">{t('Server Time')}</span>
                                     <Badge variant="outline" className="font-mono text-xs">
                                         {currentTime}
                                     </Badge>
                                 </div>
                                 <div className="flex items-center justify-between">
-                                    <span className="text-sm font-medium">Random Number</span>
+                                    <span className="text-sm font-medium">{t('Random Number')}</span>
                                     <Badge variant="secondary" className="tabular-nums">
                                         {randomNumber}
                                     </Badge>
                                 </div>
                                 <div className="flex items-center justify-between">
-                                    <span className="text-sm font-medium">Contact Count</span>
+                                    <span className="text-sm font-medium">{t('Contact Count')}</span>
                                     <Badge variant="secondary" className="tabular-nums">
                                         {contactCount}
                                     </Badge>
@@ -240,34 +245,31 @@ export default function Polling({ currentTime, randomNumber, contactCount }: Pol
 
                     <FeatureCard
                         className="lg:col-span-2"
-                        title="Background Tabs"
+                        title={t('Background Tabs')}
                         badge="v3.9"
                         description={
-                            <>
-                                The <code className="text-xs">background</code> option controls polling while the tab is hidden. Start all three,
-                                switch to another tab for a few seconds, then come back.
-                            </>
+                            <Rich text="The <code>background</code> option controls polling while the tab is hidden. Start all three, switch to another tab for a few seconds, then come back." />
                         }
                     >
                         <div className="space-y-4">
                             <div className="flex items-center gap-3">
                                 <Button onClick={toggleBackgroundPolling} variant={isBackgroundPolling ? 'destructive' : 'default'}>
-                                    {isBackgroundPolling ? 'Stop Background Polls' : 'Start Background Polls'}
+                                    {isBackgroundPolling ? t('Stop Background Polls') : t('Start Background Polls')}
                                 </Button>
-                                <span className="text-xs text-muted-foreground">Each poll runs every second.</span>
+                                <span className="text-xs text-muted-foreground">{t('Each poll runs every second.')}</span>
                             </div>
 
                             <div className="grid gap-3 sm:grid-cols-3">
                                 {backgrounds.map((background) => (
                                     <div key={background.value} className="space-y-1 rounded-lg border border-black/5 p-3 dark:border-white/5">
                                         <code className="text-sm font-semibold">{background.value}</code>
-                                        <p className="text-xs text-muted-foreground">{background.description}</p>
+                                        <p className="text-xs text-muted-foreground">{t(background.description)}</p>
                                         <p className="pt-1 text-sm">
-                                            Total:{' '}
+                                            {t('Total:')}{' '}
                                             <strong className="tabular-nums" data-test={`total-${background.value}`}>
                                                 {backgroundPolls[background.value].requests.total}
                                             </strong>{' '}
-                                            · While hidden:{' '}
+                                            · {t('While hidden:')}{' '}
                                             <strong className="tabular-nums" data-test={`hidden-${background.value}`}>
                                                 {backgroundPolls[background.value].requests.hidden}
                                             </strong>

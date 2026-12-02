@@ -1,15 +1,16 @@
 import { Head, resetLayoutProps, setLayoutProps } from '@inertiajs/react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
+import fr from './layout-props.fr';
 
 export default function LayoutProps() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
     const [subtitle, setSubtitle] = useState('');
 
     function apply(value: string) {
@@ -38,14 +39,17 @@ export default function LayoutProps() {
                     docs="the-basics/layouts#layout-props"
                     controller="app/Http/Controllers/Feature/LayoutController.php"
                 >
-                    Pass data from pages to layouts with <code className="text-xs">setLayoutProps()</code> and regular component props.
+                    <Rich text="Pass data from pages to layouts with <code>setLayoutProps()</code> and regular component props." />
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <FeatureCard title="setLayoutProps()" description="Type a subtitle and click Apply. A banner appears below the breadcrumbs.">
+                    <FeatureCard
+                        title={t('setLayoutProps()')}
+                        description={t('Type a subtitle and click Apply. A banner appears below the breadcrumbs.')}
+                    >
                         <div className="space-y-4">
                             <div className="space-y-2">
-                                <Label htmlFor="subtitle">Subtitle</Label>
+                                <Label htmlFor="subtitle">{t('Subtitle')}</Label>
                                 <div className="flex gap-2">
                                     <Input
                                         id="subtitle"
@@ -56,36 +60,38 @@ export default function LayoutProps() {
                                                 apply(subtitle);
                                             }
                                         }}
-                                        placeholder="Enter a subtitle..."
+                                        placeholder={t('Enter a subtitle...')}
                                     />
-                                    <Button onClick={() => apply(subtitle)}>Apply</Button>
+                                    <Button onClick={() => apply(subtitle)}>{t('Apply')}</Button>
                                 </div>
                             </div>
 
                             <div className="flex gap-2">
-                                <Button variant="outline" size="sm" onClick={() => applyPreset('Welcome back!')}>
-                                    "Welcome back!"
+                                <Button variant="outline" size="sm" onClick={() => applyPreset(t('Welcome back!'))}>
+                                    {t('"Welcome back!"')}
                                 </Button>
-                                <Button variant="outline" size="sm" onClick={() => applyPreset('Maintenance scheduled tonight')}>
-                                    "Maintenance..."
+                                <Button variant="outline" size="sm" onClick={() => applyPreset(t('Maintenance scheduled tonight'))}>
+                                    {t('"Maintenance..."')}
                                 </Button>
                                 <Button variant="outline" size="sm" onClick={reset}>
-                                    Reset
+                                    {t('Reset')}
                                 </Button>
                             </div>
 
                             <p className="text-xs text-muted-foreground">
-                                The layout declares a <code>subtitle</code> prop with a default value. Pages override it with{' '}
-                                <code>setLayoutProps()</code>. Dynamic props auto-reset on navigation.
+                                <Rich
+                                    text="The layout declares a <plain>subtitle</plain> prop with a default value. Pages override it with <plain>setLayoutProps()</plain>. Dynamic props auto-reset on navigation."
+                                    components={{ plain: <code /> }}
+                                />
                             </p>
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard infoCard title="API Reference" description="The complete layout props API.">
+                    <FeatureCard infoCard title={t('API Reference')} description={t('The complete layout props API.')}>
                         <div className="space-y-3">
                             <div className="space-y-2">
                                 <CodeBlock
-                                    title="In Layout:"
+                                    title={t('In Layout:')}
                                     code={`
                                         function AppLayout({
                                           children,
@@ -96,14 +102,14 @@ export default function LayoutProps() {
                                     `}
                                 />
                                 <CodeBlock
-                                    title="In Page:"
+                                    title={t('In Page:')}
                                     code={`
                                         setLayoutProps({
                                           subtitle: 'Custom subtitle',
                                         })
                                     `}
                                 />
-                                <CodeBlock title="Reset:" code="resetLayoutProps()" />
+                                <CodeBlock title={t('Reset:')} code="resetLayoutProps()" />
                             </div>
                         </div>
                     </FeatureCard>

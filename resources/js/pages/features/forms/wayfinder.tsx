@@ -1,7 +1,6 @@
 import { Form, Head, Link, router, useForm } from '@inertiajs/react';
 import type { InertiaFormProps } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
@@ -9,6 +8,7 @@ import { InputError } from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { cn } from '@/lib/utils';
 import {
     storeAccount,
@@ -19,15 +19,18 @@ import {
 } from '@/wayfinder/App/Http/Controllers/Feature/FormController';
 import contacts from '@/wayfinder/routes/contacts';
 import type { Inertia } from '@/wayfinder/types';
+import fr from './wayfinder.fr';
 
 type NameFormData = {
     name: string;
     email: string;
 };
 
-function InlineCode({ children }: { children: ReactNode }) {
+function InlineCode({ children }: { children?: ReactNode }) {
     return <code className="rounded bg-muted px-1 py-0.5 text-xs">{children}</code>;
 }
+
+const INLINE_CODE = { code: <InlineCode /> };
 
 function SectionHeading({ title, code, children }: { title: string; code?: string; children: ReactNode }) {
     return (
@@ -48,6 +51,7 @@ function UseFormExample({
     inputId: string;
     submit: (form: InertiaFormProps<NameFormData>) => void;
 }) {
+    const { t } = usePageTranslation(fr);
     const form = useForm<NameFormData>(rememberKey, { name: '', email: '' });
 
     return (
@@ -59,15 +63,20 @@ function UseFormExample({
             }}
         >
             <div className="space-y-1">
-                <Label htmlFor={inputId}>Name</Label>
-                <Input id={inputId} value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} placeholder="Name..." />
+                <Label htmlFor={inputId}>{t('Name')}</Label>
+                <Input
+                    id={inputId}
+                    value={form.data.name}
+                    onChange={(event) => form.setData('name', event.target.value)}
+                    placeholder={t('Name...')}
+                />
                 <InputError message={form.errors.name} />
             </div>
             <div className="flex items-center gap-2">
                 <Button type="submit" size="sm" disabled={form.processing}>
-                    Submit
+                    {t('Submit')}
                 </Button>
-                {form.recentlySuccessful && <span className="text-sm text-green-600">Saved!</span>}
+                {form.recentlySuccessful && <span className="text-sm text-green-600">{t('Saved!')}</span>}
             </div>
         </form>
     );
@@ -84,25 +93,27 @@ function FormComponentFields({
     processing: boolean;
     recentlySuccessful: boolean;
 }) {
+    const { t } = usePageTranslation(fr);
+
     return (
         <>
             <div className="space-y-1">
-                <Label htmlFor={inputId}>Name</Label>
-                <Input id={inputId} name="name" placeholder="Name..." />
+                <Label htmlFor={inputId}>{t('Name')}</Label>
+                <Input id={inputId} name="name" placeholder={t('Name...')} />
                 <InputError message={error} />
             </div>
             <div className="flex items-center gap-2">
                 <Button type="submit" size="sm" disabled={processing}>
-                    Submit
+                    {t('Submit')}
                 </Button>
-                {recentlySuccessful && <span className="text-sm text-green-600">Saved!</span>}
+                {recentlySuccessful && <span className="text-sm text-green-600">{t('Saved!')}</span>}
             </div>
         </>
     );
 }
 
 export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Forms.Wayfinder) {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     const precogForm = useForm({
         username: '',
@@ -121,14 +132,17 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                     docs="the-basics/routing#generating-urls"
                     controller="app/Http/Controllers/Feature/FormController.php"
                 >
-                    Wayfinder generates type-safe TypeScript functions from your Laravel routes. Each section compares hardcoded URLs with Wayfinder
-                    equivalents across Inertia's APIs.
+                    {t(
+                        "Wayfinder generates type-safe TypeScript functions from your Laravel routes. Each section compares hardcoded URLs with Wayfinder equivalents across Inertia's APIs.",
+                    )}
                 </FeatureHeader>
 
                 <div className="space-y-10">
                     {/* Seule section où les URL restent écrites en dur : elle sert de point de comparaison aux suivantes. */}
                     <div className="space-y-4">
-                        <SectionHeading title="Hardcoded URLs">The traditional approach. Works, but fragile when routes change.</SectionHeading>
+                        <SectionHeading title={t('Hardcoded URLs')}>
+                            {t('The traditional approach. Works, but fragile when routes change.')}
+                        </SectionHeading>
 
                         <div className="grid gap-6 lg:grid-cols-3">
                             <FeatureCard title="useForm">
@@ -186,7 +200,7 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                         router.visit()
                                     </Button>
                                     <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/contacts" />}>
-                                        Contacts
+                                        {t('Contacts')}
                                     </Button>
                                 </div>
                             </FeatureCard>
@@ -195,7 +209,7 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
 
                     <div className="space-y-4">
                         <SectionHeading
-                            title="Controller Actions"
+                            title={t('Controller Actions')}
                             code={`
                                 import { submitUseForm, toggleFavorite } from '@/wayfinder/.../FormController'
 
@@ -205,13 +219,13 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                 toggleFavorite.url(1)  // "/features/forms/optimistic-toggle/1"
                             `}
                         >
-                            Import by controller method. Keeps frontend in sync with your PHP controllers.
+                            {t('Import by controller method. Keeps frontend in sync with your PHP controllers.')}
                         </SectionHeading>
 
                         <div className="grid gap-6 lg:grid-cols-3">
                             <FeatureCard
                                 title="useForm"
-                                description="Pass the action directly to submit(). Method and URL are extracted automatically."
+                                description={t('Pass the action directly to submit(). Method and URL are extracted automatically.')}
                             >
                                 <CodeBlock code="form.submit(submitUseForm())" />
 
@@ -227,7 +241,7 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                 />
                             </FeatureCard>
 
-                            <FeatureCard title="<Form>" description="The action prop accepts the { url, method } object directly.">
+                            <FeatureCard title="<Form>" description={t('The action prop accepts the { url, method } object directly.')}>
                                 <CodeBlock code="<Form action={submitFormComponent()}>" />
 
                                 <Form
@@ -247,7 +261,7 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                 </Form>
                             </FeatureCard>
 
-                            <FeatureCard title="router / <Link>" description="router and Link both accept { url, method } objects.">
+                            <FeatureCard title="router / <Link>" description={t('router and Link both accept { url, method } objects.')}>
                                 <CodeBlock
                                     code={`
                                         // Extracts method + URL from action
@@ -272,7 +286,7 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                         size="sm"
                                         onClick={() => router.visit(toggleFavorite(sampleContact), { preserveScroll: true })}
                                     >
-                                        Toggle favorite
+                                        {t('Toggle favorite')}
                                     </Button>
                                     <Button variant="outline" size="sm" nativeButton={false} render={<Link href={contacts.edit(sampleContact.id)} />}>
                                         {sampleContact.first_name}
@@ -284,7 +298,7 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
 
                     <div className="space-y-4">
                         <SectionHeading
-                            title="Named Routes"
+                            title={t('Named Routes')}
                             code={`
                                 import contacts from '@/wayfinder/routes/contacts'
 
@@ -293,11 +307,11 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                 contacts.edit.url(1) // "/contacts/1/edit"
                             `}
                         >
-                            Import by route name. Mirrors your Laravel route names exactly.
+                            {t('Import by route name. Mirrors your Laravel route names exactly.')}
                         </SectionHeading>
 
                         <div className="grid gap-6 lg:grid-cols-3">
-                            <FeatureCard title="useForm" description="Named route actions work exactly the same as controller actions.">
+                            <FeatureCard title="useForm" description={t('Named route actions work exactly the same as controller actions.')}>
                                 <CodeBlock code="form.submit(submitUseForm())" />
 
                                 <UseFormExample
@@ -312,7 +326,7 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                 />
                             </FeatureCard>
 
-                            <FeatureCard title="<Form>" description="Pass the named route action directly to action.">
+                            <FeatureCard title="<Form>" description={t('Pass the named route action directly to action.')}>
                                 <CodeBlock code="<Form action={submitFormComponent()}>" />
 
                                 <Form
@@ -332,7 +346,7 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                 </Form>
                             </FeatureCard>
 
-                            <FeatureCard title="router / <Link>" description="Use named routes for navigation and programmatic visits.">
+                            <FeatureCard title="router / <Link>" description={t('Use named routes for navigation and programmatic visits.')}>
                                 <CodeBlock
                                     code={`
                                         router.visit(contacts.index())
@@ -345,13 +359,13 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
 
                                 <div className="mt-3 flex flex-wrap gap-2">
                                     <Button variant="outline" size="sm" nativeButton={false} render={<Link href={contacts.index()} />}>
-                                        All contacts
+                                        {t('All contacts')}
                                     </Button>
                                     <Button variant="outline" size="sm" nativeButton={false} render={<Link href={contacts.create()} />}>
-                                        Create contact
+                                        {t('Create contact')}
                                     </Button>
                                     <Button variant="outline" size="sm" nativeButton={false} render={<Link href={contacts.edit(sampleContact.id)} />}>
-                                        Edit {sampleContact.first_name}
+                                        {t('Edit {{name}}', { name: sampleContact.first_name })}
                                     </Button>
                                 </div>
                             </FeatureCard>
@@ -360,7 +374,7 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
 
                     <div className="space-y-4">
                         <SectionHeading
-                            title="Conventional Forms"
+                            title={t('Conventional Forms')}
                             code={`
                                 import { submitFormComponent, toggleFavorite } from '@/wayfinder/.../FormController'
 
@@ -368,12 +382,14 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                 toggleFavorite.form(1)      // {"action":"/features/forms/optimistic-toggle/1","method":"post"}
                             `}
                         >
-                            The <InlineCode>.form()</InlineCode> method returns <InlineCode>{'{ action, method }'}</InlineCode> to spread onto the{' '}
-                            <InlineCode>&lt;Form&gt;</InlineCode> component.
+                            <Rich
+                                text="The <code>.form()</code> method returns <code>{ action, method }</code> to spread onto the <code>&lt;Form&gt;</code> component."
+                                components={INLINE_CODE}
+                            />
                         </SectionHeading>
 
                         <div className="grid gap-6 lg:grid-cols-2">
-                            <FeatureCard title="Spread with .form()">
+                            <FeatureCard title={t('Spread with .form()')}>
                                 <CodeBlock code="<Form {...submitFormComponent.form()}>" />
 
                                 <Form
@@ -393,7 +409,7 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                 </Form>
                             </FeatureCard>
 
-                            <FeatureCard title="With route parameters">
+                            <FeatureCard title={t('With route parameters')}>
                                 <CodeBlock
                                     code={`
                                         // Positional
@@ -414,10 +430,10 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                     </div>
 
                     <div className="space-y-4">
-                        <SectionHeading title="Query Parameters">Append or merge query params on any Wayfinder route.</SectionHeading>
+                        <SectionHeading title={t('Query Parameters')}>{t('Append or merge query params on any Wayfinder route.')}</SectionHeading>
 
                         <div className="grid gap-6 lg:grid-cols-2">
-                            <FeatureCard title="query" description="Sets query parameters on the generated URL.">
+                            <FeatureCard title="query" description={t('Sets query parameters on the generated URL.')}>
                                 <CodeBlock
                                     code={`
                                         contacts.index({ query: { search: 'Jane', page: 2 } })
@@ -435,7 +451,7 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                         nativeButton={false}
                                         render={<Link href={contacts.index({ query: { search: 'Jane' } })} />}
                                     >
-                                        Search &quot;Jane&quot;
+                                        {t('Search "Jane"')}
                                     </Button>
                                     <Button
                                         variant="outline"
@@ -443,12 +459,12 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                         nativeButton={false}
                                         render={<Link href={contacts.index({ query: { trashed: 'with' } })} />}
                                     >
-                                        With trashed
+                                        {t('With trashed')}
                                     </Button>
                                 </div>
                             </FeatureCard>
 
-                            <FeatureCard title="mergeQuery" description="Merges with current URL params. Pass null to remove a param.">
+                            <FeatureCard title="mergeQuery" description={t('Merges with current URL params. Pass null to remove a param.')}>
                                 <CodeBlock
                                     code={`
                                         // Adds page=2 to current URL params
@@ -472,7 +488,7 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                             })
                                         }
                                     >
-                                        Merge page=2
+                                        {t('Merge page=2')}
                                     </Button>
                                 </div>
                             </FeatureCard>
@@ -481,18 +497,20 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
 
                     <div className="space-y-4">
                         <SectionHeading title="Precognition">
-                            Real-time server-side validation. Pass the Wayfinder URL to <InlineCode>useForm</InlineCode> or the{' '}
-                            <InlineCode>&lt;Form&gt;</InlineCode> component. The route must use the <InlineCode>precognitive</InlineCode> middleware.
+                            <Rich
+                                text="Real-time server-side validation. Pass the Wayfinder URL to <code>useForm</code> or the <code>&lt;Form&gt;</code> component. The route must use the <code>precognitive</code> middleware."
+                                components={INLINE_CODE}
+                            />
                         </SectionHeading>
 
                         <div className="grid gap-6 lg:grid-cols-2">
                             <FeatureCard
                                 title="useForm + Precognition"
                                 description={
-                                    <>
-                                        Chain <InlineCode>.withPrecognition()</InlineCode> on <InlineCode>useForm</InlineCode> and pass a Wayfinder
-                                        route directly.
-                                    </>
+                                    <Rich
+                                        text="Chain <code>.withPrecognition()</code> on <code>useForm</code> and pass a Wayfinder route directly."
+                                        components={INLINE_CODE}
+                                    />
                                 }
                             >
                                 <CodeBlock
@@ -518,7 +536,7 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                     }}
                                 >
                                     <div className="space-y-1">
-                                        <Label htmlFor="pc-username">Username</Label>
+                                        <Label htmlFor="pc-username">{t('Username')}</Label>
                                         <Input
                                             id="pc-username"
                                             value={precogForm.data.username}
@@ -528,15 +546,15 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                                 precogForm.valid('username') && 'border-green-500',
                                                 precogForm.invalid('username') && 'border-red-500',
                                             )}
-                                            placeholder="3-20 chars, letters/numbers/dashes"
+                                            placeholder={t('3-20 chars, letters/numbers/dashes')}
                                         />
                                         {precogForm.invalid('username') && <p className="text-sm text-red-600">{precogForm.errors.username}</p>}
                                         {!precogForm.invalid('username') && precogForm.valid('username') && (
-                                            <p className="text-sm text-green-600">Available!</p>
+                                            <p className="text-sm text-green-600">{t('Available!')}</p>
                                         )}
                                     </div>
                                     <div className="space-y-1">
-                                        <Label htmlFor="pc-email">Email</Label>
+                                        <Label htmlFor="pc-email">{t('Email')}</Label>
                                         <Input
                                             id="pc-email"
                                             type="text"
@@ -552,19 +570,19 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                         {precogForm.invalid('email') && <p className="text-sm text-red-600">{precogForm.errors.email}</p>}
                                     </div>
                                     <div className="space-y-1">
-                                        <Label htmlFor="pc-password">Password</Label>
+                                        <Label htmlFor="pc-password">{t('Password')}</Label>
                                         <Input
                                             id="pc-password"
                                             type="password"
                                             value={precogForm.data.password}
                                             onChange={(event) => precogForm.setData('password', event.target.value)}
                                             onBlur={() => precogForm.validate('password')}
-                                            placeholder="Min 8 characters"
+                                            placeholder={t('Min 8 characters')}
                                         />
                                         {precogForm.invalid('password') && <p className="text-sm text-red-600">{precogForm.errors.password}</p>}
                                     </div>
                                     <div className="space-y-1">
-                                        <Label htmlFor="pc-confirm">Confirm Password</Label>
+                                        <Label htmlFor="pc-confirm">{t('Confirm Password')}</Label>
                                         <Input
                                             id="pc-confirm"
                                             type="password"
@@ -582,7 +600,11 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                             size="sm"
                                             disabled={precogForm.processing || precogForm.validating || precogForm.hasErrors}
                                         >
-                                            {precogForm.processing ? 'Creating...' : precogForm.validating ? 'Validating...' : 'Create Account'}
+                                            {precogForm.processing
+                                                ? t('Creating...')
+                                                : precogForm.validating
+                                                  ? t('Validating...')
+                                                  : t('Create Account')}
                                         </Button>
                                     </div>
                                 </form>
@@ -591,11 +613,10 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                             <FeatureCard
                                 title="<Form> + Precognition"
                                 description={
-                                    <>
-                                        The <InlineCode>&lt;Form&gt;</InlineCode> component has built-in precognition support. Use{' '}
-                                        <InlineCode>.form()</InlineCode> or pass the action object, then add{' '}
-                                        <InlineCode>validationTimeout</InlineCode> to enable it.
-                                    </>
+                                    <Rich
+                                        text="The <code>&lt;Form&gt;</code> component has built-in precognition support. Use <code>.form()</code> or pass the action object, then add <code>validationTimeout</code> to enable it."
+                                        components={INLINE_CODE}
+                                    />
                                 }
                             >
                                 <CodeBlock
@@ -612,19 +633,21 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                     {({ errors, processing, validating, validate, valid, invalid, hasErrors }) => (
                                         <>
                                             <div className="space-y-1">
-                                                <Label htmlFor="pcf-username">Username</Label>
+                                                <Label htmlFor="pcf-username">{t('Username')}</Label>
                                                 <Input
                                                     id="pcf-username"
                                                     name="username"
                                                     onBlur={() => validate('username')}
                                                     className={cn(valid('username') && 'border-green-500', invalid('username') && 'border-red-500')}
-                                                    placeholder="3-20 chars, letters/numbers/dashes"
+                                                    placeholder={t('3-20 chars, letters/numbers/dashes')}
                                                 />
                                                 {invalid('username') && <p className="text-sm text-red-600">{errors.username}</p>}
-                                                {!invalid('username') && valid('username') && <p className="text-sm text-green-600">Available!</p>}
+                                                {!invalid('username') && valid('username') && (
+                                                    <p className="text-sm text-green-600">{t('Available!')}</p>
+                                                )}
                                             </div>
                                             <div className="space-y-1">
-                                                <Label htmlFor="pcf-email">Email</Label>
+                                                <Label htmlFor="pcf-email">{t('Email')}</Label>
                                                 <Input
                                                     id="pcf-email"
                                                     name="email"
@@ -636,18 +659,18 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                                 {invalid('email') && <p className="text-sm text-red-600">{errors.email}</p>}
                                             </div>
                                             <div className="space-y-1">
-                                                <Label htmlFor="pcf-password">Password</Label>
+                                                <Label htmlFor="pcf-password">{t('Password')}</Label>
                                                 <Input
                                                     id="pcf-password"
                                                     name="password"
                                                     type="password"
                                                     onBlur={() => validate('password')}
-                                                    placeholder="Min 8 characters"
+                                                    placeholder={t('Min 8 characters')}
                                                 />
                                                 {invalid('password') && <p className="text-sm text-red-600">{errors.password}</p>}
                                             </div>
                                             <div className="space-y-1">
-                                                <Label htmlFor="pcf-confirm">Confirm Password</Label>
+                                                <Label htmlFor="pcf-confirm">{t('Confirm Password')}</Label>
                                                 <Input
                                                     id="pcf-confirm"
                                                     name="password_confirmation"
@@ -660,7 +683,7 @@ export default function Wayfinder({ sampleContact }: Inertia.Pages.Features.Form
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <Button type="submit" size="sm" disabled={processing || validating || hasErrors}>
-                                                    {processing ? 'Creating...' : validating ? 'Validating...' : 'Create Account'}
+                                                    {processing ? t('Creating...') : validating ? t('Validating...') : t('Create Account')}
                                                 </Button>
                                             </div>
                                         </>

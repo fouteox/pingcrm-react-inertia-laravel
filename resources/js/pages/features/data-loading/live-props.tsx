@@ -1,15 +1,16 @@
 import { Head, router, useHttp, useProp } from '@inertiajs/react';
 import { Heart, PartyPopper, Rocket, ThumbsUp } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { addReaction, burstTicks, castVote } from '@/wayfinder/App/Http/Controllers/Feature/LivePropsController';
+import fr from './live-props.fr';
 
 type Framework = 'vue' | 'react' | 'svelte';
 type Reaction = 'thumbsUp' | 'party' | 'heart' | 'rocket';
@@ -39,6 +40,8 @@ type EventPayload = {
     reaction?: Reaction;
 } | null;
 
+type Translate = ReturnType<typeof usePageTranslation>['t'];
+
 const frameworks: { value: Framework; label: string }[] = [
     { value: 'vue', label: 'Vue' },
     { value: 'react', label: 'React' },
@@ -60,17 +63,17 @@ const INITIAL_REFRESHES: Record<string, number> = {
     slowTicks: 0,
 };
 
-function summarize(payload: EventPayload): string | null {
+function summarize(payload: EventPayload, t: Translate): string | null {
     if (payload?.framework) {
         const framework = frameworks.find((option) => option.value === payload.framework);
 
-        return `${payload.visitor} voted ${framework?.label}`;
+        return t('{{visitor}} voted {{framework}}', { visitor: payload.visitor, framework: framework?.label });
     }
 
     if (payload?.reaction) {
         const reaction = reactionOptions.find((option) => option.value === payload.reaction);
 
-        return `${payload.visitor} sent a ${reaction?.label}`;
+        return t('{{visitor}} sent a {{reaction}}', { visitor: payload.visitor, reaction: reaction && t(reaction.label) });
     }
 
     return null;
@@ -88,14 +91,18 @@ function ThrottledCounter({ name, description, value, requests }: { name: string
             <code className="text-sm font-semibold">{name}</code>
             <p className="text-xs text-muted-foreground">{description}</p>
             <p className="pt-1 text-sm">
-                Value: <strong className="tabular-nums">{value}</strong> · Requests: <strong className="tabular-nums">{requests}</strong>
+                <Rich
+                    text="Value: <num>{{value}}</num> · Requests: <num>{{requests}}</num>"
+                    components={{ num: <strong className="tabular-nums" /> }}
+                    values={{ value, requests }}
+                />
             </p>
         </div>
     );
 }
 
 export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, slowTicks }: LivePropsPageProps) {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
     const { loading: votesLoading } = useProp('votes');
 
     const voteRequest = useHttp({ framework: '', toOthers: false });
@@ -132,6 +139,9 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
         void burstRequest.submit(burstTicks());
     }
 
+    // Lit le `t` du dernier rendu sans réabonner les écouteurs, son identité changeant à chaque rendu.
+    const summarizeEvent = useEffectEvent((payload: EventPayload) => summarize(payload, t));
+
     useEffect(() => {
         const stopListeningToLive = router.on('live', (event) => {
             const { event: name, props: liveProps, payload } = event.detail;
@@ -141,7 +151,7 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
                 setTickEvents((count) => count + 1);
             }
 
-            const summary = summarize(details);
+            const summary = summarizeEvent(details);
             const mine = details?.visitor === visitor;
             const entry: LogEntry = {
                 id: nextLogId.current++,
@@ -187,20 +197,17 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
 
             <div className="flex h-full flex-1 flex-col gap-6">
                 <FeatureHeader title="Live Props" docs="data-props/live-props" controller="app/Http/Controllers/Feature/LivePropsController.php">
-                    Props that refresh themselves when a broadcast event fires, delivered here over Laravel Reverb. Every visitor listens on the same
-                    public channel, so open this page in a second tab, or just watch other visitors&apos; votes come in.
+                    {t(
+                        "Props that refresh themselves when a broadcast event fires, delivered here over Laravel Reverb. Every visitor listens on the same public channel, so open this page in a second tab, or just watch other visitors' votes come in.",
+                    )}
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <FeatureCard
-                        title="Shared Poll"
+                        title={t('Shared Poll')}
                         badge="v3.11"
                         description={
-                            <>
-                                A vote broadcasts <code className="text-xs">VoteCast</code>, and every page on the channel reloads its{' '}
-                                <code className="text-xs">votes</code> and <code className="text-xs">yourVote</code> props. The latter is resolved for
-                                each visitor, which a value carried by the event could not be.
-                            </>
+                            <Rich text="A vote broadcasts <code>VoteCast</code>, and every page on the channel reloads its <code>votes</code> and <code>yourVote</code> props. The latter is resolved for each visitor, which a value carried by the event could not be." />
                         }
                     >
                         <div className="space-y-4">
@@ -210,7 +217,7 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
                                         <div className="flex items-center justify-between text-sm">
                                             <span className="font-medium">{framework.label}</span>
                                             <span className="text-muted-foreground tabular-nums" data-test={`votes-${framework.value}`}>
-                                                {votes[framework.value]} {votes[framework.value] === 1 ? 'vote' : 'votes'}
+                                                {votes[framework.value]} {votes[framework.value] === 1 ? t('vote') : t('votes')}
                                             </span>
                                         </div>
                                         <div className="h-2 overflow-hidden rounded-full bg-muted">
@@ -224,14 +231,14 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
                             </div>
 
                             <p className="text-sm" data-test="your-vote">
-                                You are <strong>{visitor}</strong>.{' '}
+                                <Rich text="You are <strong>{{visitor}}</strong>." values={{ visitor }} />{' '}
                                 {yourVote ? (
-                                    <>
-                                        Your vote: <strong>{frameworks.find((framework) => framework.value === yourVote)?.label}</strong>. Voting
-                                        again moves it.
-                                    </>
+                                    <Rich
+                                        text="Your vote: <strong>{{framework}}</strong>. Voting again moves it."
+                                        values={{ framework: frameworks.find((framework) => framework.value === yourVote)?.label ?? '' }}
+                                    />
                                 ) : (
-                                    <>You haven&apos;t voted yet.</>
+                                    t("You haven't voted yet.")
                                 )}
                             </p>
 
@@ -243,18 +250,21 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
                                         variant={yourVote === framework.value ? 'default' : 'outline'}
                                         onClick={() => vote(framework.value)}
                                     >
-                                        Vote {framework.label}
+                                        {t('Vote {{framework}}', { framework: framework.label })}
                                     </Button>
                                 ))}
-                                {votesLoading && <Badge variant="secondary">Refreshing...</Badge>}
+                                {votesLoading && <Badge variant="secondary">{t('Refreshing...')}</Badge>}
                             </div>
 
                             <div className="flex items-center gap-3">
                                 <Button size="sm" variant={skipThisTab ? 'default' : 'outline'} onClick={() => setSkipThisTab((skip) => !skip)}>
-                                    Skip this tab: {skipThisTab ? 'On' : 'Off'}
+                                    {t('Skip this tab: {{state}}', { state: skipThisTab ? t('On') : t('Off') })}
                                 </Button>
                                 <p className="text-xs text-muted-foreground">
-                                    Broadcasts with <code>toOthers()</code>, so only other tabs and visitors refresh.
+                                    <Rich
+                                        text="Broadcasts with <plain>toOthers()</plain>, so only other tabs and visitors refresh."
+                                        components={{ plain: <code /> }}
+                                    />
                                 </p>
                             </div>
 
@@ -275,12 +285,9 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
                     </FeatureCard>
 
                     <FeatureCard
-                        title="Broadcast Values"
+                        title={t('Broadcast Values')}
                         description={
-                            <>
-                                <code className="text-xs">ReactionAdded</code> carries the new counts with{' '}
-                                <code className="text-xs">Inertia::broadcastProps()</code>, so pages write them in without making a request.
-                            </>
+                            <Rich text="<code>ReactionAdded</code> carries the new counts with <code>Inertia::broadcastProps()</code>, so pages write them in without making a request." />
                         }
                     >
                         <div className="space-y-4">
@@ -290,7 +297,7 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
                                         key={value}
                                         variant="outline"
                                         className="tabular-nums"
-                                        aria-label={`Send a ${label}`}
+                                        aria-label={t('Send a {{reaction}}', { reaction: t(label) })}
                                         onClick={() => react(value)}
                                     >
                                         <Icon />
@@ -300,10 +307,11 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
                             </div>
 
                             <p className="text-sm">
-                                Requests made for <code className="text-xs">reactions</code>:{' '}
-                                <strong className="tabular-nums" data-test="reaction-requests">
-                                    {refreshes.reactions}
-                                </strong>
+                                <Rich
+                                    text="Requests made for <code>reactions</code>: <num>{{requests}}</num>"
+                                    components={{ num: <strong className="tabular-nums" data-test="reaction-requests" /> }}
+                                    values={{ requests: refreshes.reactions }}
+                                />
                             </p>
 
                             <CodeBlock
@@ -320,32 +328,35 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
                     </FeatureCard>
 
                     <FeatureCard
-                        title="Throttling"
-                        description="Each live prop refreshes at most once per second by default. Events that arrive in between are collected into the next request."
+                        title={t('Throttling')}
+                        description={t(
+                            'Each live prop refreshes at most once per second by default. Events that arrive in between are collected into the next request.',
+                        )}
                     >
                         <div className="space-y-4">
                             <div className="flex items-center gap-3">
-                                <Button onClick={sendBurst}>Send 20 Events</Button>
-                                <span className="text-xs text-muted-foreground">One every 200ms, for everyone on the page.</span>
+                                <Button onClick={sendBurst}>{t('Send 20 Events')}</Button>
+                                <span className="text-xs text-muted-foreground">{t('One every 200ms, for everyone on the page.')}</span>
                             </div>
 
                             <p className="text-sm">
-                                Events received:{' '}
-                                <strong className="tabular-nums" data-test="tick-events">
-                                    {tickEvents}
-                                </strong>
+                                <Rich
+                                    text="Events received: <num>{{events}}</num>"
+                                    components={{ num: <strong className="tabular-nums" data-test="tick-events" /> }}
+                                    values={{ events: tickEvents }}
+                                />
                             </p>
 
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <ThrottledCounter
                                     name="ticks"
-                                    description="Default throttle of one second."
+                                    description={t('Default throttle of one second.')}
                                     value={ticks}
                                     requests={refreshes.ticks}
                                 />
                                 <ThrottledCounter
                                     name="slowTicks"
-                                    description="Its own throttle of three seconds."
+                                    description={t('Its own throttle of three seconds.')}
                                     value={slowTicks}
                                     requests={refreshes.slowTicks}
                                 />
@@ -364,18 +375,14 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
                     </FeatureCard>
 
                     <FeatureCard
-                        title="Live Events"
+                        title={t('Live Events')}
                         description={
-                            <>
-                                Inertia fires a <code className="text-xs">live</code> event before each refresh, with the props, channel, event name
-                                and payload. This page listens to notice what other visitors did, and the refresh goes ahead as usual. Returning{' '}
-                                <code className="text-xs">false</code> would cancel it.
-                            </>
+                            <Rich text="Inertia fires a <code>live</code> event before each refresh, with the props, channel, event name and payload. This page listens to notice what other visitors did, and the refresh goes ahead as usual. Returning <code>false</code> would cancel it." />
                         }
                     >
                         <div className="space-y-4">
                             <p className="text-sm text-muted-foreground">
-                                Vote or react from another browser, or a private window, to see a notice pop up.
+                                {t('Vote or react from another browser, or a private window, to see a notice pop up.')}
                             </p>
 
                             <CodeBlock
@@ -392,7 +399,12 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
                         </div>
                     </FeatureCard>
 
-                    <FeatureCard infoCard className="lg:col-span-2" title="Event Log" description="Broadcast events this tab received, newest first.">
+                    <FeatureCard
+                        infoCard
+                        className="lg:col-span-2"
+                        title={t('Event Log')}
+                        description={t('Broadcast events this tab received, newest first.')}
+                    >
                         <ul className="space-y-1 font-mono text-xs">
                             {log.map((entry) => (
                                 <li key={entry.id} className="flex flex-wrap items-center gap-2">
@@ -400,11 +412,11 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
                                     <span className="font-semibold">{entry.event}</span>
                                     {entry.summary && <span>{entry.summary}</span>}
                                     <span className="text-muted-foreground">{entry.props.join(', ')}</span>
-                                    {entry.mine && <Badge>you</Badge>}
-                                    {entry.carried && <Badge variant="secondary">carried values</Badge>}
+                                    {entry.mine && <Badge>{t('you')}</Badge>}
+                                    {entry.carried && <Badge variant="secondary">{t('carried values')}</Badge>}
                                 </li>
                             ))}
-                            {log.length === 0 && <li className="text-muted-foreground">Nothing yet. Vote, react, or send a burst.</li>}
+                            {log.length === 0 && <li className="text-muted-foreground">{t('Nothing yet. Vote, react, or send a burst.')}</li>}
                         </ul>
                     </FeatureCard>
                 </div>

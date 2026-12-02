@@ -1,6 +1,5 @@
 import { Form, Head, useFormContext } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
@@ -9,7 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { submitFormComponent } from '@/wayfinder/App/Http/Controllers/Feature/FormController';
+import fr from './form-component.fr';
 
 type DemoFormData = {
     name: string;
@@ -61,7 +62,7 @@ function FormStateRelay({ onChange }: { onChange: (state: FormStateSnapshot) => 
 }
 
 export default function FormComponent() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     const formRef = useRef<DemoFormRef>(null);
     const [formState, setFormState] = useState(IDLE_FORM_STATE);
@@ -79,11 +80,11 @@ export default function FormComponent() {
                     docs="the-basics/forms#form-component"
                     controller="app/Http/Controllers/Feature/FormController.php"
                 >
-                    Declarative &lt;Form&gt; component with render props. No useForm hook needed.
+                    {t('Declarative <Form> component with render props. No useForm hook needed.')}
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <FeatureCard title="Demo Form" description="Uses the <Form> component with native HTML inputs and render props.">
+                    <FeatureCard title={t('Demo Form')} description={t('Uses the <Form> component with native HTML inputs and render props.')}>
                         <div className="mb-4 flex flex-wrap gap-4 rounded-md bg-muted p-3">
                             <label className="flex items-center gap-2 text-sm">
                                 <input
@@ -117,47 +118,47 @@ export default function FormComponent() {
                                     <FormStateRelay onChange={setFormState} />
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="fc-name">Name</Label>
+                                        <Label htmlFor="fc-name">{t('Name')}</Label>
                                         <Input id="fc-name" name="name" />
                                         <InputError message={errors.name} />
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="fc-email">Email</Label>
+                                        <Label htmlFor="fc-email">{t('Email')}</Label>
                                         <Input id="fc-email" type="text" name="email" />
                                         <InputError message={errors.email} />
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="fc-bio">Bio</Label>
+                                        <Label htmlFor="fc-bio">{t('Bio')}</Label>
                                         <textarea
                                             id="fc-bio"
                                             name="bio"
                                             rows={3}
                                             className="flex w-full rounded-md border border-input/60 bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-                                            placeholder="Tell us about yourself..."
+                                            placeholder={t('Tell us about yourself...')}
                                         />
                                         <InputError message={errors.bio} />
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="fc-role">Role</Label>
+                                        <Label htmlFor="fc-role">{t('Role')}</Label>
                                         <select
                                             id="fc-role"
                                             name="role"
                                             className="flex h-9 w-full rounded-md border border-input/60 bg-background px-3 py-1 text-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                                         >
-                                            <option value="developer">Developer</option>
-                                            <option value="designer">Designer</option>
-                                            <option value="manager">Manager</option>
-                                            <option value="other">Other</option>
+                                            <option value="developer">{t('Developer')}</option>
+                                            <option value="designer">{t('Designer')}</option>
+                                            <option value="manager">{t('Manager')}</option>
+                                            <option value="other">{t('Other')}</option>
                                         </select>
                                         <InputError message={errors.role} />
                                     </div>
 
                                     <div className="flex items-center gap-2">
                                         <input id="fc-subscribe" type="checkbox" name="subscribe" value="1" className="size-4 rounded border" />
-                                        <Label htmlFor="fc-subscribe">Subscribe to newsletter</Label>
+                                        <Label htmlFor="fc-subscribe">{t('Subscribe to newsletter')}</Label>
                                     </div>
 
                                     {progress && (
@@ -171,14 +172,14 @@ export default function FormComponent() {
 
                                     <div className="flex items-center gap-2 pt-2">
                                         <Button type="submit" disabled={processing}>
-                                            {processing ? 'Submitting...' : 'Submit'}
+                                            {processing ? t('Submitting...') : t('Submit')}
                                         </Button>
-                                        {isDirty && <span className="text-sm text-muted-foreground">Unsaved changes</span>}
-                                        {recentlySuccessful && <span className="text-sm text-green-600">Saved!</span>}
+                                        {isDirty && <span className="text-sm text-muted-foreground">{t('Unsaved changes')}</span>}
+                                        {recentlySuccessful && <span className="text-sm text-green-600">{t('Saved!')}</span>}
                                     </div>
 
                                     <div className="space-y-3 rounded-md border border-black/10 p-4 dark:border-white/10">
-                                        <h3 className="text-sm font-semibold">Render Prop Methods</h3>
+                                        <h3 className="text-sm font-semibold">{t('Render Prop Methods')}</h3>
                                         <div className="flex flex-wrap gap-2">
                                             {/* submit() reçoit un éventuel bouton déclencheur : ne pas lui passer l'événement du clic. */}
                                             <Button variant="outline" size="sm" onClick={() => submit()}>
@@ -190,7 +191,7 @@ export default function FormComponent() {
                                             <Button variant="outline" size="sm" onClick={() => clearErrors()}>
                                                 clearErrors()
                                             </Button>
-                                            <Button variant="outline" size="sm" onClick={() => setError('name', 'Manual error via setError()')}>
+                                            <Button variant="outline" size="sm" onClick={() => setError('name', t('Manual error via setError()'))}>
                                                 setError()
                                             </Button>
                                         </div>
@@ -203,8 +204,8 @@ export default function FormComponent() {
                     <div className="flex flex-col gap-6">
                         <FeatureCard
                             infoCard
-                            title="Render Props (Reactive State)"
-                            description="Live state from the Form component, read via useFormContext()."
+                            title={t('Render Props (Reactive State)')}
+                            description={t('Live state from the Form component, read via useFormContext().')}
                         >
                             <div className="grid grid-cols-2 gap-2 text-sm">
                                 <div className="flex items-center justify-between">
@@ -246,7 +247,7 @@ export default function FormComponent() {
                             </div>
                         </FeatureCard>
 
-                        <FeatureCard infoCard title="Ref Methods" description="Control the form from outside using a ref.">
+                        <FeatureCard infoCard title={t('Ref Methods')} description={t('Control the form from outside using a ref.')}>
                             <div className="space-y-4">
                                 <CodeBlock
                                     code={`
@@ -264,9 +265,12 @@ export default function FormComponent() {
                                 />
 
                                 <p className="text-sm text-muted-foreground">
-                                    These buttons call methods via{' '}
-                                    <code className="rounded bg-muted px-1 py-0.5 text-xs">formRef.current?.method()</code> from outside the
-                                    &lt;Form&gt; render prop scope.
+                                    <Rich
+                                        text={
+                                            'These buttons call methods via <pill>formRef.current?.method()</pill> from outside the &lt;Form&gt; render prop scope.'
+                                        }
+                                        components={{ pill: <code className="rounded bg-muted px-1 py-0.5 text-xs" /> }}
+                                    />
                                 </p>
                                 <div className="flex flex-wrap gap-2">
                                     <Button variant="outline" size="sm" onClick={() => formRef.current?.submit()}>

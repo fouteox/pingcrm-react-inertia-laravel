@@ -1,6 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
@@ -9,10 +8,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { submitValidation, submitValidationSecondary } from '@/wayfinder/App/Http/Controllers/Feature/FormController';
+import fr from './validation.fr';
 
 export default function Validation() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     const primaryForm = useForm({
         name: '',
@@ -49,17 +50,17 @@ export default function Validation() {
 
             <div className="flex h-full flex-1 flex-col gap-6">
                 <FeatureHeader title="Validation" docs="the-basics/validation" controller="app/Http/Controllers/Feature/FormController.php">
-                    Error handling patterns. Server-side errors, error bags, and manual error management.
+                    {t('Error handling patterns. Server-side errors, error bags, and manual error management.')}
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <FeatureCard
-                        title="Server-Side Validation"
-                        description="Submit an empty form to see server validation errors with custom messages."
+                        title={t('Server-Side Validation')}
+                        description={t('Submit an empty form to see server validation errors with custom messages.')}
                     >
                         <form className="space-y-4" onSubmit={submitPrimary}>
                             <div className="space-y-2">
-                                <Label htmlFor="v-name">Name</Label>
+                                <Label htmlFor="v-name">{t('Name')}</Label>
                                 <Input
                                     id="v-name"
                                     value={primaryForm.data.name}
@@ -69,7 +70,7 @@ export default function Validation() {
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="v-email">Email</Label>
+                                <Label htmlFor="v-email">{t('Email')}</Label>
                                 <Input
                                     id="v-email"
                                     type="text"
@@ -80,7 +81,7 @@ export default function Validation() {
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="v-age">Age</Label>
+                                <Label htmlFor="v-age">{t('Age')}</Label>
                                 <Input
                                     id="v-age"
                                     type="number"
@@ -91,7 +92,7 @@ export default function Validation() {
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="v-website">Website</Label>
+                                <Label htmlFor="v-website">{t('Website')}</Label>
                                 <Input
                                     id="v-website"
                                     value={primaryForm.data.website}
@@ -103,7 +104,7 @@ export default function Validation() {
 
                             <div className="flex items-center gap-2 pt-2">
                                 <Button type="submit" disabled={primaryForm.processing}>
-                                    {primaryForm.processing ? 'Validating...' : 'Submit'}
+                                    {primaryForm.processing ? t('Validating...') : t('Submit')}
                                 </Button>
                                 <Button type="button" variant="outline" onClick={() => primaryForm.clearErrors()}>
                                     clearErrors()
@@ -120,22 +121,17 @@ export default function Validation() {
                     </FeatureCard>
 
                     <FeatureCard
-                        title="Error Bags"
+                        title={t('Error Bags')}
                         description={
-                            <>
-                                When multiple forms share field names, validation errors can bleed between them. The{' '}
-                                <code className="rounded bg-muted px-1 py-0.5 text-xs">errorBag</code> option scopes errors under a unique key (
-                                <code className="rounded bg-muted px-1 py-0.5 text-xs">page.props.errors.secondaryForm</code>) so each form only
-                                displays its own errors. If the backend uses{' '}
-                                <code className="rounded bg-muted px-1 py-0.5 text-xs">validateWithBag()</code>, you must specify a matching{' '}
-                                <code className="rounded bg-muted px-1 py-0.5 text-xs">errorBag</code> on the frontend so Inertia knows where to find
-                                the errors.
-                            </>
+                            <Rich
+                                text="When multiple forms share field names, validation errors can bleed between them. The <pill>errorBag</pill> option scopes errors under a unique key (<pill>page.props.errors.secondaryForm</pill>) so each form only displays its own errors. If the backend uses <pill>validateWithBag()</pill>, you must specify a matching <pill>errorBag</pill> on the frontend so Inertia knows where to find the errors."
+                                components={{ pill: <code className="rounded bg-muted px-1 py-0.5 text-xs" /> }}
+                            />
                         }
                     >
                         <form className="space-y-4" onSubmit={submitSecondary}>
                             <div className="space-y-2">
-                                <Label htmlFor="v2-title">Title</Label>
+                                <Label htmlFor="v2-title">{t('Title')}</Label>
                                 <Input
                                     id="v2-title"
                                     value={secondaryForm.data.title}
@@ -145,7 +141,7 @@ export default function Validation() {
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="v2-body">Body (min 10 characters)</Label>
+                                <Label htmlFor="v2-body">{t('Body (min 10 characters)')}</Label>
                                 <textarea
                                     id="v2-body"
                                     value={secondaryForm.data.body}
@@ -157,7 +153,7 @@ export default function Validation() {
                             </div>
 
                             <Button type="submit" disabled={secondaryForm.processing}>
-                                {secondaryForm.processing ? 'Validating...' : 'Submit (Error Bag)'}
+                                {secondaryForm.processing ? t('Validating...') : t('Submit (Error Bag)')}
                             </Button>
                         </form>
 
@@ -172,11 +168,11 @@ export default function Validation() {
                     <FeatureCard
                         infoCard
                         className="lg:col-span-2"
-                        title="Manual Error Management"
-                        description="Use setError() and clearErrors() to manage errors programmatically."
+                        title={t('Manual Error Management')}
+                        description={t('Use setError() and clearErrors() to manage errors programmatically.')}
                     >
                         <div className="flex flex-wrap gap-2">
-                            <Button variant="outline" size="sm" onClick={() => primaryForm.setError('name', 'This name is already taken')}>
+                            <Button variant="outline" size="sm" onClick={() => primaryForm.setError('name', t('This name is already taken'))}>
                                 setError('name', ...)
                             </Button>
                             <Button
@@ -184,8 +180,8 @@ export default function Validation() {
                                 size="sm"
                                 onClick={() =>
                                     primaryForm.setError({
-                                        email: 'Email is blocked',
-                                        website: 'Domain not allowed',
+                                        email: t('Email is blocked'),
+                                        website: t('Domain not allowed'),
                                     })
                                 }
                             >
@@ -198,13 +194,13 @@ export default function Validation() {
                                 clearErrors('email', 'website')
                             </Button>
                             <Button variant="outline" size="sm" onClick={() => primaryForm.clearErrors()}>
-                                clearErrors() (all)
+                                {t('clearErrors() (all)')}
                             </Button>
                         </div>
 
                         <div className="mt-4 grid gap-4 sm:grid-cols-2">
                             <div>
-                                <h4 className="mb-2 text-sm font-semibold">Primary Form State</h4>
+                                <h4 className="mb-2 text-sm font-semibold">{t('Primary Form State')}</h4>
                                 <div className="space-y-2">
                                     <div className="flex items-center justify-between text-sm">
                                         <span>hasErrors</span>
@@ -217,7 +213,7 @@ export default function Validation() {
                                 </div>
                             </div>
                             <div>
-                                <h4 className="mb-2 text-sm font-semibold">Secondary Form State</h4>
+                                <h4 className="mb-2 text-sm font-semibold">{t('Secondary Form State')}</h4>
                                 <div className="space-y-2">
                                     <div className="flex items-center justify-between text-sm">
                                         <span>hasErrors</span>

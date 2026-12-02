@@ -1,13 +1,14 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { cn } from '@/lib/utils';
 import { storeFlashData, storeFlashDataError, storeFlashDataWarning } from '@/wayfinder/App/Http/Controllers/Feature/StateController';
+import fr from './flash-data.fr';
 
 type LogEntry = {
     id: number;
@@ -24,7 +25,7 @@ const FLASH_BANNER_CLASS_NAMES = {
 };
 
 export default function FlashData() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
     const { flash } = usePage();
 
     const [eventLog, setEventLog] = useState<LogEntry[]>([]);
@@ -47,9 +48,9 @@ export default function FlashData() {
         previousFlash.current = flash;
 
         if (flash.message) {
-            log(`Flash received: "${flash.message}" (type: ${flash.type ?? 'default'})`);
+            log(t('Flash received: "{{message}}" (type: {{type}})', { message: flash.message, type: flash.type ?? 'default' }));
         }
-    }, [flash, log]);
+    }, [flash, log, t]);
 
     useEffect(() => {
         if (!flashListenerActive) {
@@ -57,18 +58,18 @@ export default function FlashData() {
         }
 
         return router.on('flash', (event) => {
-            log(`[router.on('flash')] keys: ${Object.keys(event.detail.flash).join(', ')}`);
+            log(t("[router.on('flash')] keys: {{keys}}", { keys: Object.keys(event.detail.flash).join(', ') }));
         });
-    }, [flashListenerActive, log]);
+    }, [flashListenerActive, log, t]);
 
     function registerFlashListener() {
         setFlashListenerActive(true);
-        log('Flash event listener registered');
+        log(t('Flash event listener registered'));
     }
 
     function unregisterFlashListener() {
         setFlashListenerActive(false);
-        log('Flash event listener removed');
+        log(t('Flash event listener removed'));
     }
 
     return (
@@ -77,8 +78,7 @@ export default function FlashData() {
 
             <div className="flex h-full flex-1 flex-col gap-6">
                 <FeatureHeader title="Flash Data" docs="data-props/flash-data" controller="app/Http/Controllers/Feature/StateController.php">
-                    One-time messages with <code className="text-xs">Inertia::flash()</code> (server) and{' '}
-                    <code className="text-xs">router.flash()</code> (client).
+                    <Rich text="One-time messages with <code>Inertia::flash()</code> (server) and <code>router.flash()</code> (client)." />
                 </FeatureHeader>
 
                 {flash.message && (
@@ -94,69 +94,68 @@ export default function FlashData() {
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <FeatureCard
-                        title="Server-Side Flash"
-                        description={
-                            <>
-                                <code className="text-xs">Inertia::flash('key', 'value')-&gt;back()</code>. Sends flash with a server request.
-                            </>
-                        }
+                        title={t('Server-Side Flash')}
+                        description={<Rich text={"<code>Inertia::flash('key', 'value')-&gt;back()</code>. Sends flash with a server request."} />}
                     >
                         <div className="space-y-4">
                             <div className="flex flex-wrap gap-2">
                                 <Button size="sm" onClick={() => router.post(storeFlashData.url(), {}, { preserveScroll: true })}>
-                                    Success Flash
+                                    {t('Success Flash')}
                                 </Button>
                                 <Button
                                     variant="destructive"
                                     size="sm"
                                     onClick={() => router.post(storeFlashDataError.url(), {}, { preserveScroll: true })}
                                 >
-                                    Error Flash
+                                    {t('Error Flash')}
                                 </Button>
                                 <Button
                                     variant="outline"
                                     size="sm"
                                     onClick={() => router.post(storeFlashDataWarning.url(), {}, { preserveScroll: true })}
                                 >
-                                    Warning Flash
+                                    {t('Warning Flash')}
                                 </Button>
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                Each button sends a POST, the server responds with <code>Inertia::flash()</code> and a redirect back.
+                                <Rich
+                                    text="Each button sends a POST, the server responds with <plain>Inertia::flash()</plain> and a redirect back."
+                                    components={{ plain: <code /> }}
+                                />
                             </p>
                         </div>
                     </FeatureCard>
 
                     <FeatureCard
-                        title="Client-Side Flash"
-                        description={
-                            <>
-                                <code className="text-xs">router.flash('key', 'value')</code>. Sets flash without a server request.
-                            </>
-                        }
+                        title={t('Client-Side Flash')}
+                        description={<Rich text="<code>router.flash('key', 'value')</code>. Sets flash without a server request." />}
                     >
                         <div className="space-y-4">
                             <div className="flex flex-wrap gap-2">
-                                <Button variant="outline" size="sm" onClick={() => router.flash({ message: 'Client-side flash!', type: 'success' })}>
-                                    Client Flash (object)
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => router.flash({ message: t('Client-side flash!'), type: 'success' })}
+                                >
+                                    {t('Client Flash (object)')}
                                 </Button>
-                                <Button variant="outline" size="sm" onClick={() => router.flash('message', 'Hello from the client!')}>
-                                    Client Flash (key/value)
+                                <Button variant="outline" size="sm" onClick={() => router.flash('message', t('Hello from the client!'))}>
+                                    {t('Client Flash (key/value)')}
                                 </Button>
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                No server request. Flash data is set directly on the client and available via <code>usePage().flash</code>.
+                                <Rich
+                                    text="No server request. Flash data is set directly on the client and available via <plain>usePage().flash</plain>."
+                                    components={{ plain: <code /> }}
+                                />
                             </p>
                         </div>
                     </FeatureCard>
 
                     <FeatureCard
-                        title="Callback Flash"
+                        title={t('Callback Flash')}
                         description={
-                            <>
-                                <code className="text-xs">{'router.flash((current) => ({ ...current, key: value }))'}</code>. Merge with existing
-                                flash.
-                            </>
+                            <Rich text={'<code>router.flash((current) =&gt; ({ ...current, key: value }))</code>. Merge with existing flash.'} />
                         }
                     >
                         <div className="space-y-4">
@@ -171,74 +170,67 @@ export default function FlashData() {
                                         }))
                                     }
                                 >
-                                    Increment Counter
+                                    {t('Increment Counter')}
                                 </Button>
                                 <Button
                                     variant="outline"
                                     size="sm"
-                                    onClick={() => router.flash((current) => ({ ...current, message: 'Merged!', type: 'success' }))}
+                                    onClick={() => router.flash((current) => ({ ...current, message: t('Merged!'), type: 'success' }))}
                                 >
-                                    Merge Message
+                                    {t('Merge Message')}
                                 </Button>
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                The callback receives current flash data and returns the new flash state, enabling incremental updates.
+                                {t('The callback receives current flash data and returns the new flash state, enabling incremental updates.')}
                             </p>
                         </div>
                     </FeatureCard>
 
                     <FeatureCard
-                        title="Flash Event Listener"
-                        description={
-                            <>
-                                <code className="text-xs">router.on('flash', callback)</code>. Fires whenever flash data is received.
-                            </>
-                        }
+                        title={t('Flash Event Listener')}
+                        description={<Rich text="<code>router.on('flash', callback)</code>. Fires whenever flash data is received." />}
                     >
                         <div className="space-y-4">
                             <div className="flex items-center gap-2">
                                 <Badge variant={flashListenerActive ? 'default' : 'secondary'} className="text-xs">
-                                    {flashListenerActive ? 'Active' : 'Inactive'}
+                                    {flashListenerActive ? t('Active') : t('Inactive')}
                                 </Badge>
                                 {flashListenerActive ? (
                                     <Button variant="outline" size="sm" onClick={unregisterFlashListener}>
-                                        Remove
+                                        {t('Remove')}
                                     </Button>
                                 ) : (
                                     <Button size="sm" onClick={registerFlashListener}>
-                                        Register
+                                        {t('Register')}
                                     </Button>
                                 )}
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                Register the listener, then trigger any flash. The event log will show entries from both the{' '}
-                                <code className="rounded bg-muted px-1 py-0.5 text-xs">useEffect</code> and the{' '}
-                                <code className="rounded bg-muted px-1 py-0.5 text-xs">router.on('flash')</code> listener.
+                                <Rich
+                                    text="Register the listener, then trigger any flash. The event log will show entries from both the <chip>useEffect</chip> and the <chip>router.on('flash')</chip> listener."
+                                    components={{ chip: <code className="rounded bg-muted px-1 py-0.5 text-xs" /> }}
+                                />
                             </p>
                         </div>
                     </FeatureCard>
 
                     <FeatureCard
                         infoCard
-                        title="Current Flash State"
-                        description={
-                            <>
-                                <code className="text-xs">usePage().flash</code>. Reactive access to current flash data.
-                            </>
-                        }
+                        title={t('Current Flash State')}
+                        description={<Rich text="<code>usePage().flash</code>. Reactive access to current flash data." />}
                     >
                         <CodeBlock code={JSON.stringify(flash, null, 2)} />
                         <p className="mt-2 text-xs text-muted-foreground">
-                            Flash data is one-time. It clears after being sent to the client and is not persisted in browser history state.
+                            {t('Flash data is one-time. It clears after being sent to the client and is not persisted in browser history state.')}
                         </p>
                     </FeatureCard>
 
                     <FeatureCard
                         infoCard
-                        title="Event Log"
+                        title={t('Event Log')}
                         headerAction={
                             <Button variant="ghost" size="sm" onClick={() => setEventLog([])}>
-                                Clear
+                                {t('Clear')}
                             </Button>
                         }
                     >
@@ -251,7 +243,7 @@ export default function FlashData() {
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-xs text-muted-foreground">Trigger a flash to see events.</p>
+                            <p className="text-xs text-muted-foreground">{t('Trigger a flash to see events.')}</p>
                         )}
                     </FeatureCard>
                 </div>

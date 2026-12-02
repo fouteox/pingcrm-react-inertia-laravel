@@ -1,6 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CodeBlock } from '@/components/code-block';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
@@ -9,10 +8,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { usePageTranslation } from '@/hooks/use-page-translation';
 import { submitUseForm } from '@/wayfinder/App/Http/Controllers/Feature/FormController';
+import fr from './use-form.fr';
 
 export default function UseForm() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     const form = useForm('use-form-demo', {
         name: '',
@@ -48,20 +49,20 @@ export default function UseForm() {
 
             <div className="flex h-full flex-1 flex-col gap-6">
                 <FeatureHeader title="useForm" docs="the-basics/forms#form-helper" controller="app/Http/Controllers/Feature/FormController.php">
-                    Complete useForm API demonstration with all reactive state and methods.
+                    {t('Complete useForm API demonstration with all reactive state and methods.')}
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <FeatureCard title="Demo Form" description="Fill out the form to see reactive state changes in real time.">
+                    <FeatureCard title={t('Demo Form')} description={t('Fill out the form to see reactive state changes in real time.')}>
                         <form className="space-y-4" onSubmit={submit}>
                             <div className="space-y-2">
-                                <Label htmlFor="name">Name</Label>
+                                <Label htmlFor="name">{t('Name')}</Label>
                                 <Input id="name" name="name" value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} />
                                 <InputError message={form.errors.name} />
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="email">Email</Label>
+                                <Label htmlFor="email">{t('Email')}</Label>
                                 <Input
                                     id="email"
                                     name="email"
@@ -73,7 +74,7 @@ export default function UseForm() {
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="bio">Bio</Label>
+                                <Label htmlFor="bio">{t('Bio')}</Label>
                                 <textarea
                                     id="bio"
                                     name="bio"
@@ -81,13 +82,13 @@ export default function UseForm() {
                                     onChange={(event) => form.setData('bio', event.target.value)}
                                     rows={3}
                                     className="flex w-full rounded-md border border-input/60 bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-                                    placeholder="Tell us about yourself..."
+                                    placeholder={t('Tell us about yourself...')}
                                 />
                                 <InputError message={form.errors.bio} />
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="role">Role</Label>
+                                <Label htmlFor="role">{t('Role')}</Label>
                                 <select
                                     id="role"
                                     name="role"
@@ -95,10 +96,10 @@ export default function UseForm() {
                                     onChange={(event) => form.setData('role', event.target.value)}
                                     className="flex h-9 w-full rounded-md border border-input/60 bg-background px-3 py-1 text-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                                 >
-                                    <option value="developer">Developer</option>
-                                    <option value="designer">Designer</option>
-                                    <option value="manager">Manager</option>
-                                    <option value="other">Other</option>
+                                    <option value="developer">{t('Developer')}</option>
+                                    <option value="designer">{t('Designer')}</option>
+                                    <option value="manager">{t('Manager')}</option>
+                                    <option value="other">{t('Other')}</option>
                                 </select>
                                 <InputError message={form.errors.role} />
                             </div>
@@ -112,7 +113,7 @@ export default function UseForm() {
                                     onChange={(event) => form.setData('subscribe', event.target.checked)}
                                     className="size-4 rounded border"
                                 />
-                                <Label htmlFor="subscribe">Subscribe to newsletter</Label>
+                                <Label htmlFor="subscribe">{t('Subscribe to newsletter')}</Label>
                             </div>
 
                             {form.progress && (
@@ -123,17 +124,21 @@ export default function UseForm() {
 
                             <div className="flex flex-wrap items-center gap-2 pt-2">
                                 <Button type="submit" disabled={form.processing}>
-                                    {form.processing ? 'Submitting...' : 'Submit'}
+                                    {form.processing ? t('Submitting...') : t('Submit')}
                                 </Button>
                                 <Button type="button" variant="secondary" onClick={submitWithTransform}>
-                                    Submit with Transform
+                                    {t('Submit with Transform')}
                                 </Button>
                             </div>
                         </form>
                     </FeatureCard>
 
                     <div className="space-y-6">
-                        <FeatureCard infoCard title="Reactive State" description="These values update in real time as you interact with the form.">
+                        <FeatureCard
+                            infoCard
+                            title={t('Reactive State')}
+                            description={t('These values update in real time as you interact with the form.')}
+                        >
                             <div className="space-y-3">
                                 <div className="flex items-center justify-between">
                                     <span className="text-sm font-medium">processing</span>
@@ -162,17 +167,17 @@ export default function UseForm() {
                             </div>
                         </FeatureCard>
 
-                        <FeatureCard infoCard title="Form Data" description="Current form values that will be submitted.">
+                        <FeatureCard infoCard title={t('Form Data')} description={t('Current form values that will be submitted.')}>
                             <CodeBlock code={JSON.stringify(form.data, null, 2)} />
                         </FeatureCard>
 
                         {form.hasErrors && (
-                            <FeatureCard infoCard title="Errors">
+                            <FeatureCard infoCard title={t('Errors')}>
                                 <CodeBlock code={JSON.stringify(form.errors, null, 2)} />
                             </FeatureCard>
                         )}
 
-                        <FeatureCard infoCard title="Actions" description="Methods available on the useForm instance.">
+                        <FeatureCard infoCard title={t('Actions')} description={t('Methods available on the useForm instance.')}>
                             <div className="flex flex-wrap gap-2">
                                 <Button variant="outline" size="sm" onClick={() => form.reset()}>
                                     reset()
@@ -186,7 +191,7 @@ export default function UseForm() {
                                 <Button variant="outline" size="sm" onClick={() => form.setDefaults()}>
                                     setDefaults()
                                 </Button>
-                                <Button variant="outline" size="sm" onClick={() => form.setError('name', 'This is a manual error')}>
+                                <Button variant="outline" size="sm" onClick={() => form.setError('name', t('This is a manual error'))}>
                                     setError('name', ...)
                                 </Button>
                             </div>

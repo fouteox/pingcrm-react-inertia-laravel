@@ -1,14 +1,17 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { FeatureCard } from '@/components/feature-card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import AppLayout from '@/layouts/app-layout';
 import PersistentDemoLayout from '@/layouts/persistent-demo-layout';
+import fr from './persistent-layouts-page-two.fr';
+
+const TERM = <span className="font-medium text-foreground" />;
 
 export default function PersistentLayoutsPageTwo() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
 
@@ -17,46 +20,50 @@ export default function PersistentLayoutsPageTwo() {
             <Head title={t('Persistent Layouts - Page 2')} />
 
             <div className="grid gap-6 lg:grid-cols-2">
-                <FeatureCard title="Page 2 State" description="A different page component with its own state. This also resets on navigation.">
+                <FeatureCard
+                    title={t('Page 2 State')}
+                    description={t('A different page component with its own state. This also resets on navigation.')}
+                >
                     <div className="space-y-4">
                         <div className="space-y-2">
-                            <Label htmlFor="name">Name</Label>
-                            <Input id="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Type something..." />
+                            <Label htmlFor="name">{t('Name')}</Label>
+                            <Input id="name" value={name} onChange={(event) => setName(event.target.value)} placeholder={t('Type something...')} />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input id="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Type something..." />
+                            <Label htmlFor="email">{t('Email')}</Label>
+                            <Input id="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={t('Type something...')} />
                         </div>
 
                         <p className="text-xs text-muted-foreground">
-                            Type in these fields, switch to Page 1, then come back. The inputs clear because this page component remounts. The layout
-                            state above stays intact.
+                            {t(
+                                'Type in these fields, switch to Page 1, then come back. The inputs clear because this page component remounts. The layout state above stays intact.',
+                            )}
                         </p>
                     </div>
                 </FeatureCard>
 
                 <FeatureCard
                     infoCard
-                    title="What Persists"
-                    description="Everything in the layout component survives navigation between pages that share it."
+                    title={t('What Persists')}
+                    description={t('Everything in the layout component survives navigation between pages that share it.')}
                 >
                     <div className="space-y-3">
                         <div className="space-y-2 text-xs text-muted-foreground">
                             <p>
-                                <span className="font-medium text-foreground">State and refs</span> keep their values (stopwatch, counter).
+                                <Rich text="<term>State and refs</term> keep their values (stopwatch, counter)." components={{ term: TERM }} />
                             </p>
                             <p>
-                                <span className="font-medium text-foreground">Intervals and timers</span> continue running without interruption.
+                                <Rich text="<term>Intervals and timers</term> continue running without interruption." components={{ term: TERM }} />
                             </p>
                             <p>
-                                <span className="font-medium text-foreground">Event listeners</span> registered in the layout stay attached.
+                                <Rich text="<term>Event listeners</term> registered in the layout stay attached." components={{ term: TERM }} />
                             </p>
                             <p>
-                                <span className="font-medium text-foreground">Mount effects</span> only run once, not on every navigation.
+                                <Rich text="<term>Mount effects</term> only run once, not on every navigation." components={{ term: TERM }} />
                             </p>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            Click "Leave layout" to navigate away. When you return, the layout remounts and all state resets.
+                            {t('Click "Leave layout" to navigate away. When you return, the layout remounts and all state resets.')}
                         </p>
                     </div>
                 </FeatureCard>

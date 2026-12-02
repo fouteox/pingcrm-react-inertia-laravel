@@ -1,34 +1,37 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Upload, X } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 import { FeatureCard } from '@/components/feature-card';
 import { FeatureHeader } from '@/components/feature-header';
 import { InputError } from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { submitFileUploads } from '@/wayfinder/App/Http/Controllers/Feature/FormController';
+import fr from './file-uploads.fr';
 
 type UploadForm = {
     photo: File | null;
     files: File[];
 };
 
-function formatFileSize(bytes: number): string {
+type Translate = ReturnType<typeof usePageTranslation>['t'];
+
+function formatFileSize(bytes: number, t: Translate): string {
     if (bytes < 1024) {
-        return `${bytes} B`;
+        return t('{{size}} B', { size: bytes });
     }
 
     if (bytes < 1024 * 1024) {
-        return `${(bytes / 1024).toFixed(1)} KB`;
+        return t('{{size}} KB', { size: (bytes / 1024).toFixed(1) });
     }
 
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return t('{{size}} MB', { size: (bytes / (1024 * 1024)).toFixed(1) });
 }
 
 export default function FileUploads() {
-    const { t } = useTranslation();
+    const { t } = usePageTranslation(fr);
 
     const form = useForm<UploadForm>({
         photo: null,
@@ -60,21 +63,21 @@ export default function FileUploads() {
 
             <div className="flex h-full flex-1 flex-col gap-6">
                 <FeatureHeader title="File Uploads" docs="the-basics/file-uploads" controller="app/Http/Controllers/Feature/FormController.php">
-                    File upload handling with progress tracking using useForm.
+                    {t('File upload handling with progress tracking using useForm.')}
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <FeatureCard title="Upload Files" description="Single photo upload and multiple file uploads with progress tracking.">
+                    <FeatureCard title={t('Upload Files')} description={t('Single photo upload and multiple file uploads with progress tracking.')}>
                         <form className="space-y-6" onSubmit={submit}>
                             <div className="space-y-2">
-                                <Label htmlFor="photo">Photo (Single Image)</Label>
+                                <Label htmlFor="photo">{t('Photo (Single Image)')}</Label>
                                 <div className="flex items-center gap-3">
                                     <label
                                         htmlFor="photo"
                                         className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-black/10 px-4 py-3 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-primary dark:border-white/10"
                                     >
                                         <Upload className="size-4" />
-                                        {photo ? photo.name : 'Choose image...'}
+                                        {photo ? photo.name : t('Choose image...')}
                                     </label>
                                     <input
                                         id="photo"
@@ -84,24 +87,24 @@ export default function FileUploads() {
                                         onChange={(event) => form.setData('photo', event.target.files?.[0] ?? null)}
                                     />
                                     {photo && (
-                                        <Button variant="ghost" size="sm" aria-label="Remove photo" onClick={() => form.setData('photo', null)}>
+                                        <Button variant="ghost" size="sm" aria-label={t('Remove photo')} onClick={() => form.setData('photo', null)}>
                                             <X className="size-4" />
                                         </Button>
                                     )}
                                 </div>
-                                {photo && <p className="text-xs text-muted-foreground">{formatFileSize(photo.size)}</p>}
+                                {photo && <p className="text-xs text-muted-foreground">{formatFileSize(photo.size, t)}</p>}
                                 <InputError message={form.errors.photo} />
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="files">Documents (Multiple Files)</Label>
+                                <Label htmlFor="files">{t('Documents (Multiple Files)')}</Label>
                                 <div>
                                     <label
                                         htmlFor="files"
                                         className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-black/10 px-4 py-3 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-primary dark:border-white/10"
                                     >
                                         <Upload className="size-4" />
-                                        Choose files... (max 5)
+                                        {t('Choose files... (max 5)')}
                                     </label>
                                     <input
                                         id="files"
@@ -121,10 +124,10 @@ export default function FileUploads() {
                                             >
                                                 <span className="truncate">{file.name}</span>
                                                 <div className="flex items-center gap-2">
-                                                    <span className="text-xs text-muted-foreground">{formatFileSize(file.size)}</span>
+                                                    <span className="text-xs text-muted-foreground">{formatFileSize(file.size, t)}</span>
                                                     <button
                                                         type="button"
-                                                        aria-label={`Remove ${file.name}`}
+                                                        aria-label={t('Remove {{name}}', { name: file.name })}
                                                         className="text-muted-foreground hover:text-foreground"
                                                         onClick={() => removeFile(index)}
                                                     >
@@ -141,7 +144,7 @@ export default function FileUploads() {
                             {form.progress && (
                                 <div className="space-y-1">
                                     <div className="flex items-center justify-between text-sm">
-                                        <span>Uploading...</span>
+                                        <span>{t('Uploading...')}</span>
                                         <span>{form.progress.percentage}%</span>
                                     </div>
                                     <div className="w-full rounded-full bg-secondary">
@@ -154,7 +157,7 @@ export default function FileUploads() {
                             )}
 
                             <Button type="submit" disabled={form.processing || (!photo && files.length === 0)}>
-                                {form.processing ? 'Uploading...' : 'Upload'}
+                                {form.processing ? t('Uploading...') : t('Upload')}
                             </Button>
                         </form>
                     </FeatureCard>
@@ -162,8 +165,10 @@ export default function FileUploads() {
                     <div className="space-y-6">
                         <FeatureCard
                             infoCard
-                            title="Upload State"
-                            description="Tip: If you're on a fast network, throttle it in DevTools (Network → Slow 3G) to see the progress percentage in action."
+                            title={t('Upload State')}
+                            description={t(
+                                "Tip: If you're on a fast network, throttle it in DevTools (Network → Slow 3G) to see the progress percentage in action.",
+                            )}
                         >
                             <div className="space-y-3">
                                 <div className="flex items-center justify-between">
@@ -189,24 +194,27 @@ export default function FileUploads() {
                             </div>
                         </FeatureCard>
 
-                        <FeatureCard infoCard title="Selected Files">
+                        <FeatureCard infoCard title={t('Selected Files')}>
                             {photo || files.length > 0 ? (
                                 <div className="space-y-2 text-sm">
                                     {photo && (
                                         <div>
-                                            <span className="font-medium">Photo: </span>
-                                            {photo.name} ({formatFileSize(photo.size)})
+                                            <span className="font-medium">{t('Photo:')} </span>
+                                            {photo.name} ({formatFileSize(photo.size, t)})
                                         </div>
                                     )}
                                     {files.length > 0 && (
                                         <div>
-                                            <span className="font-medium">Files: </span>
-                                            {files.length} selected
+                                            <Rich
+                                                text="<label>Files: </label>{{count}} selected"
+                                                values={{ count: files.length }}
+                                                components={{ label: <span className="font-medium" /> }}
+                                            />
                                         </div>
                                     )}
                                 </div>
                             ) : (
-                                <p className="text-sm text-muted-foreground">No files selected.</p>
+                                <p className="text-sm text-muted-foreground">{t('No files selected.')}</p>
                             )}
                         </FeatureCard>
                     </div>
