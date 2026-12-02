@@ -1,5 +1,6 @@
 import '../css/app.css';
 import { createInertiaApp } from '@inertiajs/react';
+import { echo } from '@inertiajs/react/echo';
 import { configureEcho } from '@laravel/echo-react';
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
@@ -13,6 +14,9 @@ import { initI18n } from './i18n';
 const appName = import.meta.env.VITE_APP_NAME || 'Ping CRM';
 
 void createInertiaApp({
+    // Les props en direct se rafraîchissent par Reverb, sur l'instance Echo
+    // configurée dans setup(). Le rendu serveur n'ouvre pas de connexion.
+    live: import.meta.env.SSR ? undefined : echo(),
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         if (name === 'error') {

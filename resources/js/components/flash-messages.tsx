@@ -16,6 +16,10 @@ export default function FlashMessages() {
                 if (flash.error) {
                     toast.error(flash.error);
                 }
+
+                if (flash.message) {
+                    toast[flash.type ?? 'success'](flash.message);
+                }
             }),
         [],
     );

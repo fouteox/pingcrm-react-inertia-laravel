@@ -75,6 +75,11 @@ final class ResetDemoCommand extends Command
                     ->delete();
             }
 
+            // Votes, réactions et compteur de la page des props en direct.
+            foreach (['live_votes', 'live_reactions', 'live_ticks'] as $table) {
+                DB::table($table)->delete();
+            }
+
             $seeder->run();
 
         }, attempts: $attempts);

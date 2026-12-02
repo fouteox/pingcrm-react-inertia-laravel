@@ -38,6 +38,7 @@ final class HandleInertiaRequests extends Middleware
             ],
             'locale' => fn () => $locale,
             'sidebarOpen' => $request->cookie('sidebar_state') !== 'false',
+            'queryMethod' => config()->boolean('demo.query_method'),
             // REVERB_HOST/PORT target the server from Laravel. The browser gets
             // its separate public endpoint, or the current request origin.
             'reverb' => [

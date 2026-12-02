@@ -2,6 +2,7 @@ import { Building, ChevronsLeftRightEllipsis, Contact, LayoutGrid, SparklesIcon,
 import React from 'react';
 import AppLogo from '@/components/app-logo';
 import { MobileAwareLink } from '@/components/mobile-aware-link';
+import { NavFeatures } from '@/components/nav-features';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -67,6 +68,7 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                <NavFeatures />
             </SidebarContent>
 
             <SidebarFooter>

@@ -6,7 +6,7 @@ import type { UserResource } from './resources';
 export interface BreadcrumbItem {
     title: string;
     count?: number;
-    href: string;
+    href?: string;
 }
 
 export interface NavItem {
