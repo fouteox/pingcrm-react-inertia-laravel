@@ -6,6 +6,9 @@ use App\Console\Commands\ResetDemoCommand;
 use App\Jobs\SearchIndexProjection;
 use App\Models\Account;
 use App\Models\Contact;
+use App\Models\LiveReaction;
+use App\Models\LiveTick;
+use App\Models\LiveVote;
 use App\Models\Organization;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -385,4 +388,16 @@ it('rolls back reset data and the durable projection if queueing fails', functio
         ->and(Organization::whereBelongsTo($account)->count())->toBe(0)
         ->and($account->fresh()->search_revision)->toBe(0)
         ->and(DB::table('jobs')->count())->toBe(0);
+});
+
+it('clears the votes, reactions and ticks of the live props demo', function () {
+    LiveVote::create(['visitor' => 'Visitor A', 'framework' => 'react']);
+    LiveReaction::create(['visitor' => 'Visitor A', 'reaction' => 'heart']);
+    LiveTick::create();
+
+    $this->artisan('demo:reset')->assertSuccessful();
+
+    expect(LiveVote::count())->toBe(0)
+        ->and(LiveReaction::count())->toBe(0)
+        ->and(LiveTick::count())->toBe(0);
 });
