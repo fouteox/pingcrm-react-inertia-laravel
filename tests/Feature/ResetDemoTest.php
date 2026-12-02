@@ -178,3 +178,33 @@ it('does not acknowledge a mutation that arrives while the full snapshot is bein
         ->and($written[1]['search_revision'])->toBe(2)
         ->and($search->assertReady($account->id))->toBe(2);
 });
+
+it('restarts a pending rebuild whose checkpoint predates the removal of the users index', function (int $legacyStage) {
+    $account = Account::factory()->create(['search_revision' => 1]);
+    $contact = Contact::factory()->for($account)->create();
+    DB::table('accounts')->where('id', $account->id)->update([
+        'search_rebuild_revision' => 1,
+        'search_projection_revision' => 1,
+        'search_projection_stage' => $legacyStage,
+        'search_projection_id' => 7,
+        'search_projection_upper_id' => 9,
+    ]);
+    $indexed = [];
+
+    useVersionedResetTransport($account->id, function (string $index, array $document) use (&$indexed): void {
+        $indexed[$index][] = $document['id'];
+    }, []);
+
+    (require database_path('migrations/2026_12_02_122258_reset_search_checkpoints_after_retiring_users_index.php'))->up();
+
+    $search = app(SearchIndex::class);
+
+    expect($search->project(new SearchIndexProjection($account->id, 1)))->toBeTrue()
+        ->and($indexed)->toBe(['contacts' => [(string) $contact->id]])
+        ->and($search->assertReady($account->id))->toBe(1)
+        ->and($account->fresh()->search_projection_revision)->toBeNull();
+})->with([
+    'indexing users' => [2],
+    'cleaning up organizations' => [4],
+    'cleaning up users' => [5],
+]);
