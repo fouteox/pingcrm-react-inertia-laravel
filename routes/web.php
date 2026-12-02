@@ -9,6 +9,7 @@ use App\Http\Controllers\Feature;
 use App\Http\Controllers\FetchTranslationsController;
 use App\Http\Controllers\OrganizationsController;
 use App\Http\Controllers\ReverbExampleController;
+use App\Http\Controllers\ScoutExampleController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -38,6 +39,9 @@ Route::middleware('auth')->group(function () {
     // Reverb example
     Route::get('/reverb', [ReverbExampleController::class, 'index'])->name('reverb.index');
     Route::post('/reverb', [ReverbExampleController::class, 'store'])->name('reverb.store');
+
+    // Scout example
+    Route::get('/scout', [ScoutExampleController::class, 'index'])->name('scout.index')->middleware('throttle:features');
 
     // Fadogen
     Route::get('/fadogen', function () {

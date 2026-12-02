@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\ContactFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -86,6 +87,23 @@ final class Contact extends Model
         }
 
         return $models;
+    }
+
+    /**
+     * La recherche qu'on écrirait sans moteur : un LIKE sur les colonnes de la
+     * table. La page d'exemple Scout la compare à la recherche indexée. Le nom
+     * de l'organisation vit dans une autre table et reste donc hors de portée.
+     * Un % ou un _ saisi reste un joker, sur une requête déjà bornée au compte.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function whereLikeSearch(Builder $query, string $term): void
+    {
+        $query->where(fn (Builder $columns) => $columns
+            ->whereLike('first_name', "%{$term}%")
+            ->orWhereLike('last_name', "%{$term}%")
+            ->orWhereLike('email', "%{$term}%"));
     }
 
     /** @return Attribute<string, never> */
