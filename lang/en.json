@@ -416,5 +416,6 @@
     "Network Errors": "Network Errors",
     "Persistent Layouts - Page 2": "Persistent Layouts - Page 2",
     "Instant Visit Target": "Instant Visit Target",
-    "Target Page": "Target Page"
+    "Target Page": "Target Page",
+    "reverb_live_props_hint": "This page uses Laravel Echo directly: a private channel, a queued job and the <code>useEcho</code> hook. For the Inertia way, where props refresh themselves when an event is broadcast, see <live_props_link>Live Props</live_props_link>."
 }

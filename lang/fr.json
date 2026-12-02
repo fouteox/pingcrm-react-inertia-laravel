@@ -424,5 +424,6 @@
     "Network Errors": "Erreurs réseau",
     "Persistent Layouts - Page 2": "Layouts persistants, page 2",
     "Instant Visit Target": "Cible de la visite instantanée",
-    "Target Page": "Page cible"
+    "Target Page": "Page cible",
+    "reverb_live_props_hint": "Cette page utilise Laravel Echo directement : un canal privé, un job en file et le hook <code>useEcho</code>. Pour la façon Inertia, où les props se rafraîchissent d'elles-mêmes quand un événement est diffusé, voyez <live_props_link>Props en direct</live_props_link>."
 }

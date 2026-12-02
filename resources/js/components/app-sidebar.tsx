@@ -41,14 +41,21 @@ export function AppSidebar() {
                 icon: Users,
             },
             {
-                title: 'Reverb Demo',
-                href: reverb.index(),
-                icon: ChevronsLeftRightEllipsis,
-            },
-            {
                 title: 'Fadogen',
                 href: fadogen(),
                 icon: SparklesIcon,
+            },
+        ],
+        [],
+    );
+
+    // Exemples propres à Laravel, à côté de la vitrine des fonctionnalités d'Inertia.
+    const laravelNavItems: NavItem[] = React.useMemo(
+        () => [
+            {
+                title: 'Reverb Demo',
+                href: reverb.index(),
+                icon: ChevronsLeftRightEllipsis,
             },
         ],
         [],
@@ -68,6 +75,7 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                <NavMain label="Laravel" items={laravelNavItems} />
                 <NavFeatures />
             </SidebarContent>
 

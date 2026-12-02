@@ -1,6 +1,8 @@
 import type { PageCatalog } from '@/hooks/use-page-translation';
 
 const fr: PageCatalog = {
+    'For the Laravel Echo way, with a private channel, a queued job and the <code>useEcho</code> hook, see the <demo>Reverb Demo</demo>.':
+        'Pour la façon Laravel Echo, avec un canal privé, un job en file et le hook <code>useEcho</code>, voyez la <demo>démo de Reverb</demo>.',
     "Props that refresh themselves when a broadcast event fires, delivered here over Laravel Reverb. Every visitor listens on the same public channel, so open this page in a second tab, or just watch other visitors' votes come in.":
         "Des props qui se rafraîchissent d'elles-mêmes quand un événement est diffusé, ici par Laravel Reverb. Tous les visiteurs écoutent le même canal public : ouvrez cette page dans un second onglet, ou regardez simplement arriver les votes des autres visiteurs.",
     'Shared Poll': 'Sondage partagé',

@@ -1,4 +1,4 @@
-import { Head, router, useHttp, useProp } from '@inertiajs/react';
+import { Head, Link, router, useHttp, useProp } from '@inertiajs/react';
 import { Heart, PartyPopper, Rocket, ThumbsUp } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Rich, usePageTranslation } from '@/hooks/use-page-translation';
 import { addReaction, burstTicks, castVote } from '@/wayfinder/App/Http/Controllers/Feature/LivePropsController';
+import reverb from '@/wayfinder/routes/reverb';
 import fr from './live-props.fr';
 
 type Framework = 'vue' | 'react' | 'svelte';
@@ -201,7 +202,11 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
                 <FeatureHeader title="Live Props" docs="data-props/live-props" controller="app/Http/Controllers/Feature/LivePropsController.php">
                     {t(
                         "Props that refresh themselves when a broadcast event fires, delivered here over Laravel Reverb. Every visitor listens on the same public channel, so open this page in a second tab, or just watch other visitors' votes come in.",
-                    )}
+                    )}{' '}
+                    <Rich
+                        text="For the Laravel Echo way, with a private channel, a queued job and the <code>useEcho</code> hook, see the <demo>Reverb Demo</demo>."
+                        components={{ demo: <Link href={reverb.index()} className="underline underline-offset-4" /> }}
+                    />
                 </FeatureHeader>
 
                 <div className="grid gap-6 lg:grid-cols-2">
