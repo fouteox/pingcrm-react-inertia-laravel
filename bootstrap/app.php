@@ -70,6 +70,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 return back();
             }
             if ($response->getStatusCode() === 429) {
+                // Un appel JSON hors Inertia (useHttp, fetch) garde son 429 :
+                // le rediriger lui ferait recevoir la page HTML précédente.
+                if ($request->expectsJson() && ! $request->inertia()) {
+                    return $response;
+                }
+
                 Inertia::flash('error', __('Sorry, you are making too many requests to our servers.'));
 
                 return back();

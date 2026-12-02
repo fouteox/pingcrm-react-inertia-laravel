@@ -7,11 +7,13 @@ import { type BreadcrumbItem } from '@/types';
 interface AppLayoutProps {
     children: ReactNode;
     breadcrumbs?: BreadcrumbItem[];
+    /** Bandeau sous le fil d'Ariane, qu'une page pose avec setLayoutProps(). */
+    subtitle?: string;
 }
 
-export default function AppLayout({ children, breadcrumbs = [] }: AppLayoutProps) {
+export default function AppLayout({ children, breadcrumbs = [], subtitle = '' }: AppLayoutProps) {
     return (
-        <AppLayoutTemplate breadcrumbs={breadcrumbs}>
+        <AppLayoutTemplate breadcrumbs={breadcrumbs} subtitle={subtitle}>
             <ReverbExampleNotificationProvider>
                 {children}
                 <ReverbNotificationListener />

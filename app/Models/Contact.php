@@ -29,6 +29,7 @@ use Laravel\Scout\Searchable;
     'region',
     'country',
     'postal_code',
+    'is_favorite',
 ])]
 final class Contact extends Model
 {
@@ -98,6 +99,16 @@ final class Contact extends Model
         return Attribute::make(
             get: fn (): string => $this->first_name.' '.$this->last_name,
         );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_favorite' => 'boolean',
+        ];
     }
 
     /** @return list<string> */

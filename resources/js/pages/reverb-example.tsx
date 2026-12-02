@@ -1,9 +1,10 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import React from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useReverbNotification } from '@/contexts/reverb-context';
+import { liveProps } from '@/wayfinder/routes/features/data-loading';
 import reverb from '@/wayfinder/routes/reverb';
 
 interface FormData {
@@ -58,6 +59,15 @@ export default function ReverbExample() {
                     {form.processing ? t('Processing') : t('Send')}
                 </Button>
             </form>
+            <p className="mt-6 text-sm text-muted-foreground">
+                <Trans
+                    i18nKey="reverb_live_props_hint"
+                    components={{
+                        code: <code className="text-xs" />,
+                        live_props_link: <Link href={liveProps()} className="underline underline-offset-4" />,
+                    }}
+                />
+            </p>
         </>
     );
 }

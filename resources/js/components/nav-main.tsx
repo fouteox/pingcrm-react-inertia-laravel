@@ -1,10 +1,10 @@
 import { usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { MobileAwareLink } from '@/components/mobile-aware-link';
-import { SidebarGroup, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 
-export function NavMain({ items = [] }: { items: NavItem[] }) {
+export function NavMain({ items = [], label }: { items: NavItem[]; label?: string }) {
     const { t } = useTranslation();
     const page = usePage();
     const currentPath = page.url.split(/[?#]/, 1)[0];
@@ -15,6 +15,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
 
     return (
         <SidebarGroup className="px-2 py-0">
+            {label && <SidebarGroupLabel>{t(label)}</SidebarGroupLabel>}
             <SidebarMenu>
                 {items.map((item) => {
                     const href = typeof item.href === 'string' ? item.href : item.href.url;

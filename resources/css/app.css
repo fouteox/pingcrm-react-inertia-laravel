@@ -123,6 +123,18 @@
     }
 }
 
+/* Cartes d'explication des pages d'exemple, en retrait par rapport aux cartes interactives */
+[data-slot='card'].info-card {
+    background-color: color-mix(in srgb, var(--muted) 50%, white);
+    border-color: rgba(0, 0, 0, 0.04);
+    box-shadow: none;
+}
+
+.dark [data-slot='card'].info-card {
+    background-color: color-mix(in srgb, var(--muted) 50%, var(--background));
+    border-color: rgba(255, 255, 255, 0.04);
+}
+
 /* Success icon starburst shape - 12 pointed sun */
 .success-burst {
     clip-path: polygon(

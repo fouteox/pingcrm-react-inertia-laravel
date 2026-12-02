@@ -14,17 +14,17 @@ export function Breadcrumbs({ breadcrumbs }: { breadcrumbs: BreadcrumbItemData[]
                     <BreadcrumbList>
                         {breadcrumbs.map((item, index) => {
                             const isLast = index === breadcrumbs.length - 1;
+                            const title = t(item.title, item.count !== undefined ? { count: item.count } : undefined);
                             return (
                                 <Fragment key={index}>
                                     <BreadcrumbItem>
                                         {isLast ? (
-                                            <BreadcrumbPage>
-                                                {t(item.title, item.count !== undefined ? { count: item.count } : undefined)}
-                                            </BreadcrumbPage>
+                                            <BreadcrumbPage>{title}</BreadcrumbPage>
+                                        ) : item.href === undefined ? (
+                                            // Niveau sans page propre, comme une catégorie des pages d'exemple.
+                                            <span>{title}</span>
                                         ) : (
-                                            <BreadcrumbLink render={<Link href={item.href} />}>
-                                                {t(item.title, item.count !== undefined ? { count: item.count } : undefined)}
-                                            </BreadcrumbLink>
+                                            <BreadcrumbLink render={<Link href={item.href} />}>{title}</BreadcrumbLink>
                                         )}
                                     </BreadcrumbItem>
                                     {!isLast && <BreadcrumbSeparator />}
