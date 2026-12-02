@@ -25,6 +25,12 @@ final class ContactFactory extends Factory
             'region' => fake()->state(),
             'country' => 'US',
             'postal_code' => fake()->postcode(),
+            'is_favorite' => fake()->boolean(20),
         ];
+    }
+
+    public function favorite(): static
+    {
+        return $this->state(['is_favorite' => true]);
     }
 }

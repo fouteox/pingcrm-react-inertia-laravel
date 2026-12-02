@@ -5,14 +5,20 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use GuzzleHttp\Client as HttpClient;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Inertia\Inertia;
+use Inertia\Support\Header;
 use Laravel\Scout\EngineManager;
 use Laravel\Scout\Engines\TypesenseEngine;
+use Symfony\Component\HttpFoundation\Response;
 use Typesense\Client;
 
 final class AppServiceProvider extends ServiceProvider
@@ -61,5 +67,46 @@ final class AppServiceProvider extends ServiceProvider
         Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
 
         Vite::prefetch(concurrency: 3);
+
+        $this->configureFeatureRateLimiting();
+    }
+
+    /**
+     * Les pages d'exemple exposent des routes volontairement lentes à une
+     * démo publique : elles sont limitées par adresse IP. Les rechargements
+     * partiels ont leur propre plafond, plus haut, pour que les démonstrations
+     * de polling ne l'atteignent pas.
+     */
+    private function configureFeatureRateLimiting(): void
+    {
+        RateLimiter::for('features', fn (Request $request): Limit => ($request->hasHeader(Header::PARTIAL_COMPONENT)
+            ? Limit::perMinute(600)->by('features-partial|'.$request->ip())
+            : Limit::perMinute(120)->by('features|'.$request->ip())
+        )->response($this->throttledFeatureResponse(...)));
+
+        // La page des props en direct diffuse à tous les visiteurs : chacun
+        // est empêché de saturer le canal.
+        RateLimiter::for('broadcasts', fn (Request $request): Limit => Limit::perMinute(30)
+            ->by('broadcasts|'.$request->ip())
+            ->response($this->throttledFeatureResponse(...)));
+    }
+
+    /**
+     * Le traitement habituel d'un 429 renvoie à la page précédente. Ici elle
+     * est elle-même limitée : la visite bouclerait de redirection en
+     * redirection. Les visites Inertia retournent donc au tableau de bord,
+     * les appels JSON reçoivent le 429 tel quel.
+     *
+     * @param  array<string, string>  $headers
+     */
+    private function throttledFeatureResponse(Request $request, array $headers): Response
+    {
+        if ($request->expectsJson() && ! $request->inertia()) {
+            return response()->json(['message' => __('Sorry, you are making too many requests to our servers.')], 429, $headers);
+        }
+
+        Inertia::flash('error', __('Sorry, you are making too many requests to our servers.'));
+
+        return to_route('dashboard', status: 303)->withHeaders($headers);
     }
 }

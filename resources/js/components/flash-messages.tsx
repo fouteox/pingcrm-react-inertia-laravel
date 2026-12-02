@@ -16,6 +16,12 @@ export default function FlashMessages() {
                 if (flash.error) {
                     toast.error(flash.error);
                 }
+
+                if (flash.message) {
+                    const notify = flash.type === 'error' ? toast.error : flash.type === 'warning' ? toast.warning : toast.success;
+
+                    notify(flash.message);
+                }
             }),
         [],
     );
