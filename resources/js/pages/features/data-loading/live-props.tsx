@@ -102,7 +102,9 @@ function ThrottledCounter({ name, description, value, requests }: { name: string
 }
 
 export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, slowTicks }: LivePropsPageProps) {
-    const { t } = usePageTranslation(fr);
+    const { t, language } = usePageTranslation(fr);
+    // Le nombre grammatical suit la langue : « 0 votes » en anglais, « 0 vote » en français.
+    const pluralRules = new Intl.PluralRules(language);
     const { loading: votesLoading } = useProp('votes');
 
     const voteRequest = useHttp({ framework: '', toOthers: false });
@@ -217,7 +219,8 @@ export default function LiveProps({ visitor, votes, yourVote, reactions, ticks, 
                                         <div className="flex items-center justify-between text-sm">
                                             <span className="font-medium">{framework.label}</span>
                                             <span className="text-muted-foreground tabular-nums" data-test={`votes-${framework.value}`}>
-                                                {votes[framework.value]} {votes[framework.value] === 1 ? t('vote') : t('votes')}
+                                                {votes[framework.value]}{' '}
+                                                {pluralRules.select(votes[framework.value]) === 'one' ? t('vote') : t('votes')}
                                             </span>
                                         </div>
                                         <div className="h-2 overflow-hidden rounded-full bg-muted">

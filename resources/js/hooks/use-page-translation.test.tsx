@@ -116,6 +116,31 @@ describe('usePageTranslation', () => {
         expect(html).toContain('<em>Démo de Reverb</em>');
     });
 
+    it('exposes the language so a page can follow its plural rules', () => {
+        function Votes({ count }: { count: number }) {
+            const { t, language } = usePageTranslation({ vote: 'vote', votes: 'votes' });
+
+            return (
+                <u>
+                    {count} {new Intl.PluralRules(language).select(count) === 'one' ? t('vote') : t('votes')}
+                </u>
+            );
+        }
+
+        const votes = (locale: string, count: number) =>
+            renderToString(
+                <I18nextProvider i18n={initI18n(locale, {})}>
+                    <Votes count={count} />
+                </I18nextProvider>,
+            ).replaceAll('<!-- -->', '');
+
+        expect(votes('en', 0)).toBe('<u>0 votes</u>');
+        expect(votes('en', 1)).toBe('<u>1 vote</u>');
+        expect(votes('fr', 0)).toBe('<u>0 vote</u>');
+        expect(votes('fr', 1)).toBe('<u>1 vote</u>');
+        expect(votes('fr', 2)).toBe('<u>2 votes</u>');
+    });
+
     it('prefers the page catalog and falls back to the global one, then to the key', () => {
         const html = render('fr');
 

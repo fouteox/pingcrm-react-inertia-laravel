@@ -74,14 +74,16 @@ export function usePageTranslation(french: PageCatalog) {
 
     // Identité stable d'un rendu à l'autre : `t` peut figurer dans les dépendances
     // d'un effet sans le relancer. Elle ne change qu'avec la langue.
-    const language = i18n.resolvedLanguage;
+    // La langue demandée, et non `resolvedLanguage` : celle-ci reste vide tant qu'aucun
+    // catalogue global n'est chargé pour la langue, alors que celui de la page l'est déjà.
+    const language = i18n.language ?? 'en';
     const t = useCallback(
         (text: string, options?: TOptions): string =>
             i18n.t(canonical(text), { lng: language, ns: [namespace, GLOBAL_NAMESPACE], ...NATURAL_LANGUAGE_KEYS, ...options }),
         [i18n, language, namespace],
     );
 
-    return { t };
+    return { t, language };
 }
 
 type RichFrame = { name: string | null; children: ReactNode[] };
