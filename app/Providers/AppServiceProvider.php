@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
 use Inertia\Support\Header;
+use InvalidArgumentException;
 use Laravel\Scout\EngineManager;
 use Laravel\Scout\Engines\TypesenseEngine;
 use Symfony\Component\HttpFoundation\Response;
@@ -42,8 +43,8 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->bind(Client::class, fn () => new Client([
             ...Config::array('scout.typesense.client-settings'),
             'client' => new HttpClient([
-                'connect_timeout' => Config::get('scout.typesense.client-settings.connection_timeout_seconds'),
-                'timeout' => Config::get('scout.typesense.client-settings.request_timeout_seconds'),
+                'connect_timeout' => $this->typesenseSeconds('connection_timeout_seconds'),
+                'timeout' => $this->typesenseSeconds('request_timeout_seconds'),
             ]),
         ]));
     }
@@ -69,6 +70,21 @@ final class AppServiceProvider extends ServiceProvider
         Vite::prefetch(concurrency: 3);
 
         $this->configureFeatureRateLimiting();
+    }
+
+    /**
+     * Un délai Typesense, en secondes. Lu d'une variable d'environnement, il
+     * arrive en chaîne, que Guzzle 8 refuse avant d'envoyer la requête.
+     */
+    private function typesenseSeconds(string $setting): float
+    {
+        $seconds = Config::get("scout.typesense.client-settings.$setting");
+
+        if (! is_numeric($seconds)) {
+            throw new InvalidArgumentException("Le délai Typesense « $setting » doit être un nombre de secondes.");
+        }
+
+        return (float) $seconds;
     }
 
     /**

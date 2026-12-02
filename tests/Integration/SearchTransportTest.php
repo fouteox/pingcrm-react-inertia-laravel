@@ -7,7 +7,14 @@ use Psr\Http\Client\NetworkExceptionInterface;
 use Symfony\Component\Process\Process;
 use Typesense\Client;
 
-it('bounds Typesense requests while the search server is still preparing its response', function () {
+/**
+ * Lance un faux serveur de recherche local, qui attend le délai donné avant de
+ * répondre une recherche vide, et pointe le client Typesense dessus.
+ *
+ * @param  array<string, mixed>  $settings
+ */
+function startSearchStub(int $delayMicroseconds, array $settings): Process
+{
     $server = new Process([PHP_BINARY, '-r', <<<'SERVER'
         $server = stream_socket_server('tcp://127.0.0.1:0', $code, $message);
 
@@ -30,41 +37,49 @@ it('bounds Typesense requests while the search server is still preparing its res
         }
 
         fwrite(STDOUT, "request-received\n");
-        usleep(1_000_000);
+        usleep((int) $argv[1]);
         fwrite(STDOUT, "response-started\n");
         $body = json_encode(['found' => 0, 'hits' => []]);
         fwrite($connection, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ".strlen($body)."\r\nConnection: close\r\n\r\n".$body);
         fclose($connection);
         fclose($server);
-        SERVER], timeout: 3);
+        SERVER, (string) $delayMicroseconds], timeout: 3);
     $server->start();
 
+    $output = '';
+    $address = null;
+    $ready = $server->waitUntil(function (string $type, string $buffer) use (&$output, &$address): bool {
+        if ($type === Process::OUT) {
+            $output .= $buffer;
+        }
+
+        if (preg_match('/^address=(127\.0\.0\.1:[0-9]+)$/m', $output, $matches) === 1) {
+            $address = $matches[1];
+
+            return true;
+        }
+
+        return false;
+    });
+    expect($ready)->toBeTrue();
+    [$host, $port] = explode(':', (string) $address);
+    config()->set('scout.typesense.client-settings', [
+        'api_key' => 'local-test-key',
+        'nodes' => [['host' => $host, 'port' => $port, 'protocol' => 'http']],
+        'num_retries' => 0,
+        ...$settings,
+    ]);
+
+    return $server;
+}
+
+it('bounds Typesense requests while the search server is still preparing its response', function () {
+    $server = startSearchStub(1_000_000, [
+        'connection_timeout_seconds' => 0.1,
+        'request_timeout_seconds' => 0.1,
+    ]);
+
     try {
-        $output = '';
-        $address = null;
-        $ready = $server->waitUntil(function (string $type, string $buffer) use (&$output, &$address): bool {
-            if ($type === Process::OUT) {
-                $output .= $buffer;
-            }
-
-            if (preg_match('/^address=(127\.0\.0\.1:[0-9]+)$/m', $output, $matches) === 1) {
-                $address = $matches[1];
-
-                return true;
-            }
-
-            return false;
-        });
-        expect($ready)->toBeTrue();
-        [$host, $port] = explode(':', $address);
-        config()->set('scout.typesense.client-settings', [
-            'api_key' => 'local-test-key',
-            'nodes' => [['host' => $host, 'port' => $port, 'protocol' => 'http']],
-            'connection_timeout_seconds' => 0.1,
-            'request_timeout_seconds' => 0.1,
-            'num_retries' => 0,
-        ]);
-
         $exception = null;
         $startedAt = hrtime(true);
 
@@ -87,3 +102,27 @@ it('bounds Typesense requests while the search server is still preparing its res
         $server->stop(0);
     }
 });
+
+it('sends Typesense requests when the environment gives the timeouts as strings', function () {
+    $server = startSearchStub(0, [
+        'connection_timeout_seconds' => '2',
+        'request_timeout_seconds' => '120',
+    ]);
+
+    try {
+        $results = app(Client::class)->getCollections()->contacts->getDocuments()->search([
+            'q' => 'anything', 'query_by' => 'first_name',
+        ]);
+
+        expect($results)->toBe(['found' => 0, 'hits' => []])
+            ->and($server->getOutput())->toContain('GET /collections/contacts/documents/search');
+    } finally {
+        $server->stop(0);
+    }
+});
+
+it('refuses a Typesense timeout that is not a number of seconds', function () {
+    config()->set('scout.typesense.client-settings.request_timeout_seconds', 'soon');
+
+    app(Client::class);
+})->throws(InvalidArgumentException::class, 'request_timeout_seconds');
