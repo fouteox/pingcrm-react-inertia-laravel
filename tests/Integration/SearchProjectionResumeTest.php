@@ -6,7 +6,6 @@ use App\Exceptions\SearchIndexUnavailable;
 use App\Models\Account;
 use App\Models\Contact;
 use App\Models\Organization;
-use App\Models\User;
 use App\Services\SearchIndex;
 use App\Services\VersionedSearchDocuments;
 use GuzzleHttp\Client as HttpClient;
@@ -40,7 +39,7 @@ beforeEach(function () {
     app(EngineManager::class)->forgetEngines();
     Artisan::call('migrate:fresh', ['--force' => true]);
 
-    foreach ([new User, new Organization, new Contact] as $model) {
+    foreach ([new Organization, new Contact] as $model) {
         try {
             app(Client::class)->getCollections()->{$model->indexableAs()}->delete();
         } catch (ObjectNotFound) {

@@ -30,82 +30,99 @@ beforeEach(function () {
 });
 
 it('records the mutation and its scalar projection in the same database transaction', function () {
-    $user = User::withoutSyncingToSearch(fn () => User::factory()->create(['last_name' => 'Before']));
+    $contact = Contact::withoutSyncingToSearch(fn () => Contact::factory()->create(['last_name' => 'Before']));
 
-    $result = app(SearchIndex::class)->mutate($user->account_id, fn () => tap($user)->update(['last_name' => 'After']));
+    $result = app(SearchIndex::class)->mutate($contact->account_id, fn () => tap($contact)->update(['last_name' => 'After']));
 
-    expect($result)->toBe($user)
-        ->and($user->fresh()->last_name)->toBe('After')
-        ->and(DB::table('accounts')->where('id', $user->account_id)->value('search_revision'))->toBe(1)
-        ->and(DB::table('accounts')->where('id', $user->account_id)->value('indexed_revision'))->toBe(0);
+    expect($result)->toBe($contact)
+        ->and($contact->fresh()->last_name)->toBe('After')
+        ->and(DB::table('accounts')->where('id', $contact->account_id)->value('search_revision'))->toBe(1)
+        ->and(DB::table('accounts')->where('id', $contact->account_id)->value('indexed_revision'))->toBe(0);
     $queued = DB::table('jobs')->sole();
     $payload = json_decode($queued->payload, true, flags: JSON_THROW_ON_ERROR);
     $job = unserialize($payload['data']['command']);
 
     expect($queued->queue)->toBe('search-index')
         ->and($job)->toBeInstanceOf(SearchIndexProjection::class)
-        ->and($job->accountId)->toBe($user->account_id)
-        ->and($job->modelClass)->toBe(User::class)
-        ->and($job->modelId)->toBe($user->id)
+        ->and($job->accountId)->toBe($contact->account_id)
+        ->and($job->modelClass)->toBe(Contact::class)
+        ->and($job->modelId)->toBe($contact->id)
         ->and($job->revision)->toBe(1);
 });
 
 it('rolls back the requested revision and job with an outer transaction', function () {
-    $user = User::withoutSyncingToSearch(fn () => User::factory()->create(['last_name' => 'Before']));
+    $contact = Contact::withoutSyncingToSearch(fn () => Contact::factory()->create(['last_name' => 'Before']));
 
-    expect(fn () => DB::transaction(function () use ($user): void {
-        app(SearchIndex::class)->mutate($user->account_id, fn () => tap($user)->update(['last_name' => 'After']));
+    expect(fn () => DB::transaction(function () use ($contact): void {
+        app(SearchIndex::class)->mutate($contact->account_id, fn () => tap($contact)->update(['last_name' => 'After']));
         throw new RuntimeException('Abort outer transaction');
     }))->toThrow(RuntimeException::class, 'Abort outer transaction');
 
-    expect($user->fresh()->last_name)->toBe('Before')
-        ->and(DB::table('accounts')->where('id', $user->account_id)->value('search_revision'))->toBe(0)
+    expect($contact->fresh()->last_name)->toBe('Before')
+        ->and(DB::table('accounts')->where('id', $contact->account_id)->value('search_revision'))->toBe(0)
         ->and(DB::table('jobs')->count())->toBe(0);
 });
 
 it('advances the search revision floor only with an atomic complete rebuild', function () {
-    $user = User::withoutSyncingToSearch(fn () => User::factory()->create());
+    $contact = Contact::withoutSyncingToSearch(fn () => Contact::factory()->create());
     $search = app(SearchIndex::class);
-    $search->rebuild($user->account_id);
+    $search->rebuild($contact->account_id);
 
-    expect($user->account->fresh()->search_rebuild_revision)->toBe(1);
+    expect($contact->account->fresh()->search_rebuild_revision)->toBe(1);
 
-    $search->mutate($user->account_id, fn () => tap($user)->update(['last_name' => 'After']));
+    $search->mutate($contact->account_id, fn () => tap($contact)->update(['last_name' => 'After']));
 
-    expect($user->account->fresh()->search_revision)->toBe(2)
-        ->and($user->account->fresh()->search_rebuild_revision)->toBe(1);
+    expect($contact->account->fresh()->search_revision)->toBe(2)
+        ->and($contact->account->fresh()->search_rebuild_revision)->toBe(1);
 
-    expect(fn () => DB::transaction(function () use ($search, $user): void {
-        $search->rebuild($user->account_id);
+    expect(fn () => DB::transaction(function () use ($search, $contact): void {
+        $search->rebuild($contact->account_id);
         throw new RuntimeException('Abort complete rebuild');
     }))->toThrow(RuntimeException::class, 'Abort complete rebuild');
 
-    expect($user->account->fresh()->search_revision)->toBe(2)
-        ->and($user->account->fresh()->search_rebuild_revision)->toBe(1)
+    expect($contact->account->fresh()->search_revision)->toBe(2)
+        ->and($contact->account->fresh()->search_rebuild_revision)->toBe(1)
         ->and(DB::table('jobs')->count())->toBe(2);
 });
 
 it('rejects a mutation that moves a model to another account', function () {
-    $user = User::withoutSyncingToSearch(fn () => User::factory()->create());
-    $accountId = $user->account_id;
+    $contact = Contact::withoutSyncingToSearch(fn () => Contact::factory()->create());
+    $accountId = $contact->account_id;
     $other = Account::factory()->create();
 
-    expect(fn () => app(SearchIndex::class)->mutate($accountId, fn () => tap($user)->update(['account_id' => $other->id])))
+    expect(fn () => app(SearchIndex::class)->mutate($accountId, fn () => tap($contact)->update(['account_id' => $other->id])))
         ->toThrow(InvalidArgumentException::class);
 
-    expect($user->fresh()->account_id)->toBe($accountId)
+    expect($contact->fresh()->account_id)->toBe($accountId)
         ->and(DB::table('accounts')->where('id', $accountId)->value('search_revision'))->toBe(0)
         ->and(DB::table('jobs')->count())->toBe(0);
 });
 
+it('rejects mutations and projections of a model outside the search index', function () {
+    $user = User::factory()->create();
+    $search = app(SearchIndex::class);
+
+    expect(fn () => $search->mutate($user->account_id, fn () => tap($user)->update(['last_name' => 'After'])))
+        ->toThrow(InvalidArgumentException::class, 'Search mutations must return a model belonging to the locked account.');
+
+    expect($user->fresh()->last_name)->not->toBe('After')
+        ->and(DB::table('accounts')->where('id', $user->account_id)->value('search_revision'))->toBe(0)
+        ->and(DB::table('jobs')->count())->toBe(0);
+
+    DB::table('accounts')->where('id', $user->account_id)->update(['search_revision' => 1]);
+
+    expect(fn () => $search->project(new SearchIndexProjection($user->account_id, 1, User::class, $user->id)))
+        ->toThrow(InvalidArgumentException::class, 'Unsupported search projection model.');
+});
+
 it('keeps database-backed Scout mutations transactional without projection jobs', function () {
     config()->set('scout.driver', 'collection');
-    $user = User::factory()->create(['last_name' => 'Before']);
-    $result = app(SearchIndex::class)->mutate($user->account_id, fn () => tap($user)->update(['last_name' => 'After']));
+    $contact = Contact::factory()->create(['last_name' => 'Before']);
+    $result = app(SearchIndex::class)->mutate($contact->account_id, fn () => tap($contact)->update(['last_name' => 'After']));
 
-    expect($result)->toBe($user)
-        ->and($user->fresh()->last_name)->toBe('After')
-        ->and(DB::table('accounts')->where('id', $user->account_id)->value('search_revision'))->toBe(0)
+    expect($result)->toBe($contact)
+        ->and($contact->fresh()->last_name)->toBe('After')
+        ->and(DB::table('accounts')->where('id', $contact->account_id)->value('search_revision'))->toBe(0)
         ->and(DB::table('jobs')->count())->toBe(0);
 });
 
@@ -154,26 +171,26 @@ it('records an organization projection when hard deletion detaches its contacts'
 });
 
 it('keeps a projection pending while another worker holds the account lock', function () {
-    $user = User::withoutSyncingToSearch(fn () => User::factory()->create());
+    $contact = Contact::withoutSyncingToSearch(fn () => Contact::factory()->create());
     $search = app(SearchIndex::class);
-    $search->mutate($user->account_id, fn () => tap($user)->update(['last_name' => 'After']));
-    $lock = Cache::lock('search-index:'.$user->account_id, 30);
+    $search->mutate($contact->account_id, fn () => tap($contact)->update(['last_name' => 'After']));
+    $lock = Cache::lock('search-index:'.$contact->account_id, 30);
     $lock->get();
 
     try {
-        expect(fn () => $search->project(new SearchIndexProjection($user->account_id, 1, User::class, $user->id)))
+        expect(fn () => $search->project(new SearchIndexProjection($contact->account_id, 1, Contact::class, $contact->id)))
             ->toThrow(SearchIndexUnavailable::class);
-        expect($search->readState($user->account_id))->toBe(['revision' => 1, 'indexedRevision' => 0, 'rebuildRevision' => 0]);
+        expect($search->readState($contact->account_id))->toBe(['revision' => 1, 'indexedRevision' => 0, 'rebuildRevision' => 0]);
     } finally {
         $lock->release();
     }
 });
 
 it('does not exhaust job attempts while an account projection is waiting for its lock', function () {
-    $user = User::withoutSyncingToSearch(fn () => User::factory()->create());
-    app(SearchIndex::class)->mutate($user->account_id, fn () => tap($user)->update(['last_name' => 'After']));
+    $contact = Contact::withoutSyncingToSearch(fn () => Contact::factory()->create());
+    app(SearchIndex::class)->mutate($contact->account_id, fn () => tap($contact)->update(['last_name' => 'After']));
     DB::table('jobs')->update(['attempts' => 25]);
-    $lock = Cache::lock('search-index:'.$user->account_id, 30);
+    $lock = Cache::lock('search-index:'.$contact->account_id, 30);
     $lock->get();
 
     try {
@@ -190,7 +207,7 @@ it('does not exhaust job attempts while an account projection is waiting for its
 });
 
 it('bounds actual projection failures separately from normal queue releases', function () {
-    $user = User::withoutSyncingToSearch(fn () => User::factory()->create());
+    $contact = Contact::withoutSyncingToSearch(fn () => Contact::factory()->create());
     app()->instance(Client::class, new Client([
         'api_key' => 'test-key',
         'nodes' => [['host' => 'localhost', 'port' => '8108', 'protocol' => 'http']],
@@ -200,7 +217,7 @@ it('bounds actual projection failures separately from normal queue releases', fu
         ))]),
     ]));
     $search = app(SearchIndex::class);
-    $search->mutate($user->account_id, fn () => tap($user)->update(['last_name' => 'After']));
+    $search->mutate($contact->account_id, fn () => tap($contact)->update(['last_name' => 'After']));
     $worker = app('queue.worker')->setCache(Cache::store());
 
     for ($attempt = 1; $attempt <= 5; $attempt++) {
@@ -212,7 +229,7 @@ it('bounds actual projection failures separately from normal queue releases', fu
         $this->travel(121)->seconds();
     }
 
-    expect(fn () => $search->assertReady($user->account_id))->toThrow(SearchIndexUnavailable::class);
+    expect(fn () => $search->assertReady($contact->account_id))->toThrow(SearchIndexUnavailable::class);
 });
 
 it('rejects invalid projection budgets without leaving an account locked', function (string $setting, int $value) {

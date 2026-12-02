@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models\Concerns;
 
-use App\Enums\Role;
 use App\Enums\TrashedFilter;
 use App\Exceptions\SearchIndexUnavailable;
 use App\Services\SearchGenerations;
@@ -27,7 +26,7 @@ use Typesense\Exceptions\TypesenseClientError;
 trait Filterable
 {
     /**
-     * @param  array{search?: string, role?: string, trashed?: string}  $filters
+     * @param  array{search?: string, trashed?: string}  $filters
      * @return PaginatorContract<int, self>
      */
     public static function paginateFiltered(array $filters, int $accountId): PaginatorContract
@@ -83,7 +82,7 @@ trait Filterable
 
     /**
      * @param  Builder<self>  $databaseQuery
-     * @param  array{search?: string, role?: string, trashed?: string}  $filters
+     * @param  array{search?: string, trashed?: string}  $filters
      * @return LengthAwarePaginator<int, self>
      */
     private function paginateTypesense(Builder $databaseQuery, string $search, array $filters, int $accountId, bool $retryOnGenerationChange = true): LengthAwarePaginator
@@ -137,7 +136,7 @@ trait Filterable
     }
 
     /**
-     * @param  array{search?: string, role?: string, trashed?: string}  $filters
+     * @param  array{search?: string, trashed?: string}  $filters
      * @param  Builder<self>|SearchBuilder<self>  $query
      */
     private function applyFilters(Builder|SearchBuilder $query, array $filters): void
@@ -148,12 +147,6 @@ trait Filterable
             $query->withTrashed();
         } elseif ($trashed === TrashedFilter::Only) {
             $query->onlyTrashed();
-        }
-
-        $role = Role::tryFrom($filters['role'] ?? '');
-
-        if ($role !== null) {
-            $query->where('owner', $role === Role::Owner);
         }
     }
 }

@@ -7,7 +7,6 @@ use App\Jobs\SearchIndexProjection;
 use App\Models\Account;
 use App\Models\Contact;
 use App\Models\Organization;
-use App\Models\User;
 use App\Services\SearchGenerations;
 use App\Services\SearchIndex;
 use App\Services\VersionedSearchDocuments;
@@ -50,7 +49,6 @@ function readyGenerationAccount(): array
 {
     $account = Account::factory()->create();
     $organization = Organization::withoutSyncingToSearch(fn () => Organization::factory()->for($account)->create());
-    User::withoutSyncingToSearch(fn () => User::factory()->for($account)->create());
     $contacts = Contact::withoutSyncingToSearch(fn () => Contact::factory()->count(3)->for($account)->for($organization)->create());
     $search = app(SearchIndex::class);
     $projection = $search->rebuild($account->id);
@@ -103,8 +101,7 @@ it('keeps every account searchable through the full background build and physica
         ->and([$first->fresh()->getAttributes(), $second->fresh()->getAttributes()])->toBe($before);
     foreach ([$first, $second] as $account) {
         expect(Contact::paginateFiltered(['search' => '*'], $account->id)->total())->toBe(3)
-            ->and(Organization::paginateFiltered(['search' => '*'], $account->id)->total())->toBe(1)
-            ->and(User::paginateFiltered(['search' => '*'], $account->id)->total())->toBe(1);
+            ->and(Organization::paginateFiltered(['search' => '*'], $account->id)->total())->toBe(1);
     }
 });
 
@@ -174,7 +171,27 @@ it('includes a new account created while the candidate is already building', fun
     finishSearchGeneration($generation);
     expect(Contact::paginateFiltered(['search' => '*'], $first->id)->total())->toBe(3)
         ->and(Contact::paginateFiltered(['search' => '*'], $new->id)->total())->toBe(3)
-        ->and(User::paginateFiltered(['search' => '*'], $new->id)->total())->toBe(1);
+        ->and(Organization::paginateFiltered(['search' => '*'], $new->id)->total())->toBe(1);
+});
+
+it('leaves a retired users collection untouched while synchronizing, rebuilding and switching generations', function () {
+    [$account] = readyGenerationAccount();
+    $collections = app(Client::class)->getCollections();
+    $retired = config('scout.prefix').'users';
+    $collections->create(['name' => $retired, 'fields' => [['name' => 'email', 'type' => 'string']]]);
+    $collections->{$retired}->getDocuments()->create(['id' => '1', 'email' => 'retired@example.test']);
+
+    $this->artisan('search:sync-schema')->assertSuccessful();
+    $this->artisan('search:rebuild', ['--sync' => true])->assertSuccessful();
+    $this->artisan('search:rebuild', ['--background' => true, '--sync' => true])->assertSuccessful();
+
+    $generation = app(SearchGenerations::class)->activeGeneration();
+
+    expect($generation)->not->toBeNull()
+        ->and($collections->{$retired}->retrieve()['num_documents'])->toBe(1)
+        ->and(Contact::paginateFiltered(['search' => '*'], $account->id)->total())->toBe(3)
+        ->and(Organization::paginateFiltered(['search' => '*'], $account->id)->total())->toBe(1);
+    expect(fn () => $collections->{$retired.'__'.$generation}->retrieve())->toThrow(ObjectNotFound::class);
 });
 
 it('prunes only a recorded retired generation and keeps the current and legacy collections', function () {
@@ -187,7 +204,7 @@ it('prunes only a recorded retired generation and keeps the current and legacy c
     $this->artisan('search:rebuild', ['--prune' => 'unknown'])->assertFailed();
     $this->artisan('search:rebuild', ['--prune' => $first])->assertSuccessful();
     $this->artisan('search:rebuild', ['--prune' => $first])->assertSuccessful();
-    foreach ([new Contact, new Organization, new User] as $model) {
+    foreach ([new Contact, new Organization] as $model) {
         expect(fn () => app(Client::class)->getCollections()->{SearchGenerations::collection($model, $first)}->retrieve())->toThrow(ObjectNotFound::class);
         expect(app(Client::class)->getCollections()->{$model->indexableAs()}->retrieve()['num_documents'])->toBeGreaterThan(0);
     }
@@ -211,7 +228,7 @@ it('does not wait for an unrelated account row lock while taking a snapshot or a
     $generations = app(SearchGenerations::class);
     $generation = $generations->start();
     if ($backfillComplete) {
-        config()->set('search.projection_batch_size', 5);
+        config()->set('search.projection_batch_size', 4);
         expect($generations->project($generation))->toBeFalse();
     }
     config()->set('search.projection_batch_size', 1);

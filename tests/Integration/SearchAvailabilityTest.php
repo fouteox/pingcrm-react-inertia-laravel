@@ -41,7 +41,7 @@ beforeEach(function () {
     app(EngineManager::class)->forgetEngines();
     Artisan::call('migrate:fresh', ['--force' => true]);
 
-    foreach ([new User, new Organization, new Contact] as $model) {
+    foreach ([new Organization, new Contact] as $model) {
         try {
             app(Client::class)->getCollections()->{$model->indexableAs()}->delete();
         } catch (ObjectNotFound) {
@@ -52,41 +52,34 @@ beforeEach(function () {
     Artisan::call('search:sync-schema');
 });
 
-/** @return array{Account, User, Organization, Collection<int, User>, Collection<int, Contact>} */
+/** @return array{Account, User, Organization, Collection<int, Organization>, Collection<int, Contact>} */
 function resourceAvailabilityFixtures(): array
 {
     $account = Account::factory()->create();
-    $actor = User::withoutSyncingToSearch(fn () => User::factory()->for($account)->create([
-        'first_name' => 'Viewer', 'last_name' => 'Administrator', 'owner' => true,
-        'email' => 'viewer@availability.test',
-    ]));
+    $actor = User::factory()->for($account)->create();
     $organization = Organization::withoutSyncingToSearch(fn () => Organization::factory()->for($account)->create([
         'name' => 'Analytical Laboratory',
     ]));
-    $users = User::withoutSyncingToSearch(fn () => User::factory()->count(18)->for($account)
+    $archived = Organization::withoutSyncingToSearch(fn () => Organization::factory()->count(18)->for($account)
         ->sequence(fn (Sequence $sequence): array => [
-            'first_name' => 'Ada', 'last_name' => sprintf('Candidate %02d', $sequence->index),
-            'email' => "ada-{$sequence->index}@availability.test", 'owner' => false, 'deleted_at' => now(),
+            'name' => sprintf('Ada Candidate %02d', $sequence->index), 'deleted_at' => now(),
         ])->create());
     $contacts = Contact::withoutSyncingToSearch(fn () => Contact::factory()->count(18)->for($account)->for($organization)
         ->sequence(fn (Sequence $sequence): array => [
             'first_name' => 'Grace', 'last_name' => sprintf('Candidate %02d', $sequence->index),
             'email' => "grace-{$sequence->index}@availability.test", 'deleted_at' => $sequence->index < 4 ? now() : null,
         ])->create());
-    User::withoutSyncingToSearch(function () use ($account): void {
-        User::factory()->for($account)->create(['first_name' => 'Ada', 'last_name' => 'Active', 'owner' => false]);
-        User::factory()->for($account)->create(['first_name' => 'Ada', 'last_name' => 'Owner', 'owner' => true, 'deleted_at' => now()]);
-    });
+    Organization::withoutSyncingToSearch(fn () => Organization::factory()->for($account)->create(['name' => 'Ada Active']));
     $otherAccount = Account::factory()->create();
-    User::withoutSyncingToSearch(fn () => User::factory()->for($otherAccount)->create([
-        'first_name' => 'Ada', 'last_name' => 'Another tenant', 'owner' => false, 'deleted_at' => now(),
+    Organization::withoutSyncingToSearch(fn () => Organization::factory()->for($otherAccount)->create([
+        'name' => 'Ada Another tenant', 'deleted_at' => now(),
     ]));
     Contact::withoutSyncingToSearch(fn () => Contact::factory()->for($otherAccount)->create(['first_name' => 'Grace']));
     app(SearchIndex::class)->rebuild($account->id);
     app(SearchIndex::class)->rebuild($otherAccount->id);
     config()->set('search.synchronous', false);
 
-    return [$account, $actor, $organization, $users, $contacts];
+    return [$account, $actor, $organization, $archived, $contacts];
 }
 
 /**
@@ -126,7 +119,7 @@ function mutateAvailabilityContactInAnotherProcess(Contact $contact): void
 }
 
 it('keeps searched and unrelated pages available when contacts change before or during the engine response', function (bool $duringResponse) {
-    [, $actor, , $users, $contacts] = resourceAvailabilityFixtures();
+    [, $actor, , $archived, $contacts] = resourceAvailabilityFixtures();
     $contact = $contacts->last();
     $changedDuringSearch = false;
 
@@ -156,18 +149,18 @@ it('keeps searched and unrelated pages available when contacts change before or 
     }
 
     $this->actingAs($actor);
-    $usersUrl = '/users?search=Ada&role=user&trashed=only&page=2';
-    $filters = ['search' => 'Ada', 'role' => 'user', 'trashed' => 'only'];
+    $archivedUrl = '/organizations?search=Ada&trashed=only&page=2';
+    $filters = ['search' => 'Ada', 'trashed' => 'only'];
     $contactsUrl = '/contacts?search=Grase&trashed=with&page=2';
     $contactFilters = ['search' => 'Grase', 'trashed' => 'with'];
     assertAvailableSecondPage($this->get($contactsUrl), 'contacts', $contacts->modelKeys(), $contactFilters);
-    assertAvailableSecondPage($this->get($usersUrl), 'users', $users->modelKeys(), $filters);
+    assertAvailableSecondPage($this->get($archivedUrl), 'organizations', $archived->modelKeys(), $filters);
     expect($contact->fresh()->last_name)->toBe('ZZZ Updated')
         ->and($changedDuringSearch)->toBe($duringResponse);
 
     $this->artisan('queue:work', ['connection' => 'search-index', '--queue' => 'search-index', '--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
 
-    assertAvailableSecondPage($this->get($usersUrl), 'users', $users->modelKeys(), $filters);
+    assertAvailableSecondPage($this->get($archivedUrl), 'organizations', $archived->modelKeys(), $filters);
     $response = $this->get($contactsUrl);
     assertAvailableSecondPage($response, 'contacts', $contacts->modelKeys(), $contactFilters);
     $response->assertInertia(fn (Assert $page) => $page->where('contacts.data.2.name', 'Grace ZZZ Updated'));
@@ -175,11 +168,11 @@ it('keeps searched and unrelated pages available when contacts change before or 
 })->with(['pending contact mutation' => false, 'concurrent contact mutation' => true]);
 
 it('serves old organization search matches during a rename and refreshes them after projection', function () {
-    [$account, $actor, $organization, $users, $contacts] = resourceAvailabilityFixtures();
+    [$account, $actor, $organization, $archived, $contacts] = resourceAvailabilityFixtures();
     app(SearchIndex::class)->mutate($account->id, fn () => tap($organization)->update(['name' => 'Computing Laboratory']));
     $this->actingAs($actor);
 
-    assertAvailableSecondPage($this->get('/users?search=Ada&role=user&trashed=only&page=2'), 'users', $users->modelKeys(), ['search' => 'Ada', 'role' => 'user', 'trashed' => 'only']);
+    assertAvailableSecondPage($this->get('/organizations?search=Ada&trashed=only&page=2'), 'organizations', $archived->modelKeys(), ['search' => 'Ada', 'trashed' => 'only']);
     $this->get('/organizations?search=Analytical')->assertSuccessful()->assertInertia(fn (Assert $page) => $page
         ->where('organizations.meta.total', 1)
         ->where('organizations.data.0.id', $organization->id));
@@ -202,26 +195,28 @@ it('serves old organization search matches during a rename and refreshes them af
         ->where('contacts.meta.total', 0)->has('contacts.data', 0));
 });
 
-it('keeps user and contact pagination available while a user mutation awaits projection', function () {
-    [$account, $actor, , $users, $contacts] = resourceAvailabilityFixtures();
-    app(SearchIndex::class)->mutate($account->id, fn () => tap($users->last())->update(['last_name' => 'ZZZ Updated']));
+it('keeps organization and contact pagination available while an organization mutation awaits projection', function () {
+    [$account, $actor, , $archived, $contacts] = resourceAvailabilityFixtures();
+    app(SearchIndex::class)->mutate($account->id, fn () => tap($archived->last())->update(['name' => 'Ada ZZZ Updated']));
     $this->actingAs($actor);
     $contactsUrl = '/contacts?search=Grace&trashed=with&page=2';
     $filters = ['search' => 'Grace', 'trashed' => 'with'];
+    $archivedUrl = '/organizations?search=Ada&trashed=only&page=2';
+    $archivedFilters = ['search' => 'Ada', 'trashed' => 'only'];
 
     assertAvailableSecondPage($this->get($contactsUrl), 'contacts', $contacts->modelKeys(), $filters);
-    assertAvailableSecondPage($this->get('/users?search=Ada&role=user&trashed=only&page=2'), 'users', $users->modelKeys(), ['search' => 'Ada', 'role' => 'user', 'trashed' => 'only']);
+    assertAvailableSecondPage($this->get($archivedUrl), 'organizations', $archived->modelKeys(), $archivedFilters);
 
     $this->artisan('queue:work', ['connection' => 'search-index', '--queue' => 'search-index', '--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
 
     assertAvailableSecondPage($this->get($contactsUrl), 'contacts', $contacts->modelKeys(), $filters);
-    $response = $this->get('/users?search=Ada&role=user&trashed=only&page=2');
-    assertAvailableSecondPage($response, 'users', $users->modelKeys(), ['search' => 'Ada', 'role' => 'user', 'trashed' => 'only']);
-    $response->assertInertia(fn (Assert $page) => $page->where('users.data.2.name', 'Ada ZZZ Updated'));
+    $response = $this->get($archivedUrl);
+    assertAvailableSecondPage($response, 'organizations', $archived->modelKeys(), $archivedFilters);
+    $response->assertInertia(fn (Assert $page) => $page->where('organizations.data.2.name', 'Ada ZZZ Updated'));
 });
 
 it('keeps old organization matches searchable without exposing the permanently deleted organization', function () {
-    [$account, $actor, $organization, $users, $contacts] = resourceAvailabilityFixtures();
+    [$account, $actor, $organization, $archived, $contacts] = resourceAvailabilityFixtures();
     $search = app(SearchIndex::class);
     config()->set('search.synchronous', true);
     $otherOrganization = $search->mutate($account->id, fn () => Organization::factory()->for($account)->create(['name' => 'Preserved Institute']));
@@ -240,9 +235,9 @@ it('keeps old organization matches searchable without exposing the permanently d
 
     $search->mutate($account->id, fn () => tap($organization)->forceDelete());
     $this->actingAs($actor);
-    $usersUrl = '/users?search=Ada&role=user&trashed=only&page=2';
-    $userFilters = ['search' => 'Ada', 'role' => 'user', 'trashed' => 'only'];
-    assertAvailableSecondPage($this->get($usersUrl), 'users', $users->modelKeys(), $userFilters);
+    $archivedUrl = '/organizations?search=Ada&trashed=only&page=2';
+    $archivedFilters = ['search' => 'Ada', 'trashed' => 'only'];
+    assertAvailableSecondPage($this->get($archivedUrl), 'organizations', $archived->modelKeys(), $archivedFilters);
     $pendingResponse = $this->get('/contacts?search=Analytical&trashed=with&page=2');
     assertAvailableSecondPage($pendingResponse, 'contacts', $contacts->modelKeys(), ['search' => 'Analytical', 'trashed' => 'with']);
     $pendingResponse->assertInertia(fn (Assert $page) => $page->where('contacts.data', fn ($data): bool => collect($data)->every(fn (array $contact): bool => $contact['organization'] === null)));
@@ -251,7 +246,7 @@ it('keeps old organization matches searchable without exposing the permanently d
 
     $this->artisan('queue:work', ['connection' => 'search-index', '--queue' => 'search-index', '--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
 
-    assertAvailableSecondPage($this->get($usersUrl), 'users', $users->modelKeys(), $userFilters);
+    assertAvailableSecondPage($this->get($archivedUrl), 'organizations', $archived->modelKeys(), $archivedFilters);
     $response = $this->get('/contacts?search=Grace&trashed=with&page=2');
     assertAvailableSecondPage($response, 'contacts', $contacts->modelKeys(), ['search' => 'Grace', 'trashed' => 'with']);
     $response->assertInertia(fn (Assert $page) => $page->where('contacts.data', fn ($data): bool => collect($data)->every(fn (array $contact): bool => $contact['organization'] === null)));
@@ -269,20 +264,20 @@ it('keeps old organization matches searchable without exposing the permanently d
 });
 
 it('keeps existing search pages available while an account repair awaits projection', function () {
-    [$account, $actor, , $users, $contacts] = resourceAvailabilityFixtures();
+    [$account, $actor, , $archived, $contacts] = resourceAvailabilityFixtures();
     app(SearchIndex::class)->rebuild($account->id);
     $this->actingAs($actor);
-    $usersUrl = '/users?search=Ada&role=user&trashed=only&page=2';
-    $userFilters = ['search' => 'Ada', 'role' => 'user', 'trashed' => 'only'];
+    $archivedUrl = '/organizations?search=Ada&trashed=only&page=2';
+    $archivedFilters = ['search' => 'Ada', 'trashed' => 'only'];
     $contactsUrl = '/contacts?search=Grase&trashed=with&page=2';
     $contactFilters = ['search' => 'Grase', 'trashed' => 'with'];
 
-    assertAvailableSecondPage($this->get($usersUrl), 'users', $users->modelKeys(), $userFilters);
+    assertAvailableSecondPage($this->get($archivedUrl), 'organizations', $archived->modelKeys(), $archivedFilters);
     assertAvailableSecondPage($this->get($contactsUrl), 'contacts', $contacts->modelKeys(), $contactFilters);
 
     $this->artisan('queue:work', ['connection' => 'search-index', '--queue' => 'search-index', '--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
 
-    assertAvailableSecondPage($this->get($usersUrl), 'users', $users->modelKeys(), $userFilters);
+    assertAvailableSecondPage($this->get($archivedUrl), 'organizations', $archived->modelKeys(), $archivedFilters);
     assertAvailableSecondPage($this->get($contactsUrl), 'contacts', $contacts->modelKeys(), $contactFilters);
     expect(DB::table('failed_jobs')->count())->toBe(0);
 });
@@ -310,28 +305,28 @@ it('omits deleted contacts from an old search page while retaining the engine to
     expect(DB::table('failed_jobs')->count())->toBe(0);
 })->with(['soft deletion' => false, 'permanent deletion' => true]);
 
-it('rechecks current SQL roles while retaining the old engine pagination until projection', function () {
-    [$account, $actor, , $users] = resourceAvailabilityFixtures();
-    $user = $users->last();
-    app(SearchIndex::class)->mutate($account->id, fn () => tap($user)->update(['owner' => true]));
-    $remainingIds = array_slice($users->modelKeys(), 15, 2);
+it('rechecks the current SQL trash state while retaining the old engine pagination until projection', function () {
+    [$account, $actor, , $archived] = resourceAvailabilityFixtures();
+    $restored = $archived->last();
+    app(SearchIndex::class)->mutate($account->id, fn () => tap($restored)->restore());
+    $remainingIds = array_slice($archived->modelKeys(), 15, 2);
     $this->actingAs($actor);
-    $url = '/users?search=Ada&role=user&trashed=only&page=2';
+    $url = '/organizations?search=Ada&trashed=only&page=2';
 
     $this->get($url)->assertSuccessful()->assertInertia(fn (Assert $page) => $page
-        ->where('filters', ['search' => 'Ada', 'role' => 'user', 'trashed' => 'only'])
-        ->where('users.meta.total', 18)
-        ->where('users.meta.current_page', 2)
-        ->where('users.meta.last_page', 2)
-        ->where('users.data', fn ($data): bool => collect($data)->pluck('id')->all() === $remainingIds));
+        ->where('filters', ['search' => 'Ada', 'trashed' => 'only'])
+        ->where('organizations.meta.total', 18)
+        ->where('organizations.meta.current_page', 2)
+        ->where('organizations.meta.last_page', 2)
+        ->where('organizations.data', fn ($data): bool => collect($data)->pluck('id')->all() === $remainingIds));
 
     $this->artisan('queue:work', ['connection' => 'search-index', '--queue' => 'search-index', '--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
 
     $this->get($url)->assertSuccessful()->assertInertia(fn (Assert $page) => $page
-        ->where('users.meta.total', 17)
-        ->where('users.meta.current_page', 2)
-        ->where('users.meta.last_page', 2)
-        ->where('users.data', fn ($data): bool => collect($data)->pluck('id')->all() === $remainingIds));
+        ->where('organizations.meta.total', 17)
+        ->where('organizations.meta.current_page', 2)
+        ->where('organizations.meta.last_page', 2)
+        ->where('organizations.data', fn ($data): bool => collect($data)->pluck('id')->all() === $remainingIds));
 });
 
 it('does not expose another tenant when an indexed account identifier is stale', function () {

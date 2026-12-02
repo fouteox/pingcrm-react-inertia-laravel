@@ -6,7 +6,6 @@ use App\Exceptions\SearchIndexUnavailable;
 use App\Models\Account;
 use App\Models\Contact;
 use App\Models\Organization;
-use App\Models\User;
 use App\Services\SearchIndex;
 use GuzzleHttp\Client as HttpClient;
 use GuzzleHttp\HandlerStack;
@@ -37,7 +36,7 @@ beforeEach(function () {
     app(EngineManager::class)->forgetEngines();
     Artisan::call('migrate:fresh', ['--force' => true]);
 
-    foreach ([new User, new Organization, new Contact] as $model) {
+    foreach ([new Organization, new Contact] as $model) {
         try {
             app(Client::class)->getCollections()->{$model->indexableAs()}->delete();
         } catch (ObjectNotFound) {
@@ -146,7 +145,6 @@ it('keeps the newer checkpoint when an expired worker resumes the same projectio
 it('finishes the bounded full snapshot before indexing a contact created by a later revision', function () {
     $account = Account::factory()->create();
     $organization = Organization::withoutSyncingToSearch(fn () => Organization::factory()->for($account)->create());
-    $user = User::withoutSyncingToSearch(fn () => User::factory()->for($account)->create());
     $contacts = Contact::withoutSyncingToSearch(fn () => Contact::factory()->count(3)->for($account)->for($organization)->create());
     $search = app(SearchIndex::class);
     $projection = $search->rebuild($account->id);
@@ -169,7 +167,7 @@ it('finishes the bounded full snapshot before indexing a contact created by a la
     expect(fn () => $search->assertReady($account->id))->toThrow(SearchIndexUnavailable::class);
     expect(fn () => $documents[(string) $laterContact->id]->retrieve())->toThrow(ObjectNotFound::class);
 
-    foreach ([...$contacts, $organization, $user] as $model) {
+    foreach ([...$contacts, $organization] as $model) {
         $document = app(Client::class)->getCollections()->{$model->indexableAs()}->getDocuments()[(string) $model->id]->retrieve();
         expect($document['search_revision'])->toBe($projection->revision);
     }

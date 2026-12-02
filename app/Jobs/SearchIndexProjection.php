@@ -22,7 +22,7 @@ final class SearchIndexProjection implements ShouldQueue
     use Queueable;
 
     /**
-     * @param  class-string<\App\Models\Contact|\App\Models\Organization|\App\Models\User>|null  $modelClass
+     * @param  class-string<\App\Models\Contact|\App\Models\Organization>|null  $modelClass
      */
     public function __construct(
         public int $accountId,

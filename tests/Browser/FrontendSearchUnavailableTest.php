@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 use App\Exceptions\SearchIndexUnavailable;
-use App\Http\Controllers\UsersController;
+use App\Http\Controllers\ContactsController;
+use App\Models\Contact;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -11,42 +12,40 @@ use Illuminate\Support\Sleep;
 use Pest\Browser\Api\AwaitableWebpage;
 
 it('replaces an Inertia search with an unavailable page and retries the same filters', function () {
-    $owner = User::factory()->create(['owner' => true]);
-    $this->actingAs($owner);
+    $actor = User::factory()->create();
+    Contact::factory()->for($actor->account)->create(['phone' => '555-0101']);
+    $this->actingAs($actor);
 
-    Route::middleware('web')->get('/users', function (Request $request) {
+    Route::middleware('web')->get('/contacts', function (Request $request) {
         if ($request->filled('search')) {
             throw new SearchIndexUnavailable;
         }
 
-        return app()->call([app(UsersController::class), 'index']);
+        return app()->call([app(ContactsController::class), 'index']);
     });
 
-    $page = visit('/users?role=owner&trashed=with')
-        ->assertSeeIn('[data-slot="table-body"]', $owner->email)
+    $page = visit('/contacts?trashed=with')
+        ->assertSeeIn('[data-slot="table-body"]', '555-0101')
         ->fill('[aria-label="Search"]', '0')
         ->assertSee('Search is temporarily unavailable.')
         ->assertQueryStringHas('search', '0')
-        ->assertQueryStringHas('role', 'owner')
         ->assertQueryStringHas('trashed', 'with')
         ->assertMissing('[data-slot="table"]')
         ->assertMissing('dialog')
         ->click('Try again')
         ->assertSee('Search is temporarily unavailable.')
         ->assertQueryStringHas('search', '0')
-        ->assertQueryStringHas('role', 'owner')
         ->assertQueryStringHas('trashed', 'with');
 
     $page->click('View the list without searching')
         ->assertQueryStringMissing('search')
-        ->assertQueryStringHas('role', 'owner')
         ->assertQueryStringHas('trashed', 'with')
-        ->assertSeeIn('[data-slot="table-body"]', $owner->email)
+        ->assertSeeIn('[data-slot="table-body"]', '555-0101')
         ->assertNoJavaScriptErrors();
 });
 
 it('renders the unavailable page in French on an initial page load', function () {
-    $this->actingAs(User::factory()->create(['owner' => true]));
+    $this->actingAs(User::factory()->create());
     Route::middleware('web')->get('/testing/search-unavailable', function () {
         throw new SearchIndexUnavailable;
     });
@@ -62,37 +61,38 @@ it('renders the unavailable page in French on an initial page load', function ()
 });
 
 it('shows search results when a manual retry succeeds', function () {
-    $owner = User::factory()->create(['owner' => true, 'first_name' => 'Recovery']);
-    $this->actingAs($owner);
+    $actor = User::factory()->create();
+    Contact::factory()->for($actor->account)->create(['first_name' => 'Recovery', 'phone' => '555-0102']);
+    $this->actingAs($actor);
     $unavailable = true;
 
-    Route::middleware('web')->get('/users', function () use (&$unavailable) {
+    Route::middleware('web')->get('/contacts', function () use (&$unavailable) {
         if ($unavailable) {
             throw new SearchIndexUnavailable;
         }
 
-        return app()->call([app(UsersController::class), 'index']);
+        return app()->call([app(ContactsController::class), 'index']);
     });
 
-    $page = visit('/users?role=owner&search=Recovery')
+    $page = visit('/contacts?search=Recovery')
         ->assertSee('Search is temporarily unavailable.');
 
     $unavailable = false;
 
     $page->click('Try again')
         ->assertQueryStringHas('search', 'Recovery')
-        ->assertQueryStringHas('role', 'owner')
-        ->assertSeeIn('[data-slot="table-body"]', $owner->email)
+        ->assertSeeIn('[data-slot="table-body"]', '555-0102')
         ->assertDontSee('Search is temporarily unavailable.')
         ->assertNoJavaScriptErrors();
 });
 
 it('resumes automatic retries after a manual retry fails with a network error', function () {
-    $owner = User::factory()->create(['owner' => true, 'first_name' => 'Recovery']);
-    $this->actingAs($owner);
+    $actor = User::factory()->create();
+    Contact::factory()->for($actor->account)->create(['first_name' => 'Recovery', 'phone' => '555-0102']);
+    $this->actingAs($actor);
     $queries = [];
 
-    Route::middleware('web')->get('/users', function (Request $request) use (&$queries) {
+    Route::middleware('web')->get('/contacts', function (Request $request) use (&$queries) {
         $queries[] = $request->query();
 
         if (count($queries) === 1) {
@@ -104,10 +104,10 @@ it('resumes automatic retries after a manual retry fails with a network error', 
             return redirect('http://127.0.0.1:1/search-outage');
         }
 
-        return app()->call([app(UsersController::class), 'index']);
+        return app()->call([app(ContactsController::class), 'index']);
     });
 
-    $page = visit('/users?search=Recovery&role=owner&trashed=with')
+    $page = visit('/contacts?search=Recovery&trashed=with')
         ->assertSee('Search is temporarily unavailable.');
     $page->script("window.manualRetryFinished = false; document.addEventListener('inertia:finish', () => { window.manualRetryFinished = true; }, { once: true });");
 
@@ -118,10 +118,9 @@ it('resumes automatic retries after a manual retry fails with a network error', 
 
     $page->assertSee('Search is temporarily unavailable.')
         ->assertMissing('[data-slot="table"]')
-        ->assertSeeIn('[data-slot="table-body"]', $owner->email)
-        ->assertPathIs('/users')
+        ->assertSeeIn('[data-slot="table-body"]', '555-0102')
+        ->assertPathIs('/contacts')
         ->assertQueryStringHas('search', 'Recovery')
-        ->assertQueryStringHas('role', 'owner')
         ->assertQueryStringHas('trashed', 'with')
         ->assertDontSee('Search is temporarily unavailable.')
         ->assertNoJavaScriptErrors();
@@ -132,31 +131,30 @@ it('resumes automatic retries after a manual retry fails with a network error', 
 });
 
 it('automatically restores the requested search page and filters when the index recovers', function () {
-    $owner = User::factory()->create(['owner' => true, 'first_name' => 'Recovery', 'last_name' => 'Alpha']);
-    User::factory()->for($owner->account)->count(15)->create(['owner' => true, 'first_name' => 'Recovery', 'last_name' => 'Alpha']);
-    $last = User::factory()->for($owner->account)->create(['owner' => true, 'first_name' => 'Recovery', 'last_name' => 'Zeta']);
-    $this->actingAs($owner);
+    $actor = User::factory()->create();
+    Contact::factory()->for($actor->account)->count(16)->create(['first_name' => 'Recovery', 'last_name' => 'Alpha']);
+    Contact::factory()->for($actor->account)->create(['first_name' => 'Recovery', 'last_name' => 'Zeta', 'phone' => '555-0199']);
+    $this->actingAs($actor);
     $unavailable = true;
     $queries = [];
 
-    Route::middleware('web')->get('/users', function (Request $request) use (&$unavailable, &$queries) {
+    Route::middleware('web')->get('/contacts', function (Request $request) use (&$unavailable, &$queries) {
         $queries[] = $request->query();
 
         if ($unavailable) {
             throw new SearchIndexUnavailable;
         }
 
-        return app()->call([app(UsersController::class), 'index']);
+        return app()->call([app(ContactsController::class), 'index']);
     });
 
-    $page = visit('/users?search=Recovery&role=owner&trashed=with&page=2')
+    $page = visit('/contacts?search=Recovery&trashed=with&page=2')
         ->assertSee('Search is temporarily unavailable.');
     $historyLength = $page->script('window.history.length');
     $unavailable = false;
 
-    $page->assertSeeIn('[data-slot="table-body"]', $last->email)
+    $page->assertSeeIn('[data-slot="table-body"]', '555-0199')
         ->assertQueryStringHas('search', 'Recovery')
-        ->assertQueryStringHas('role', 'owner')
         ->assertQueryStringHas('trashed', 'with')
         ->assertQueryStringHas('page', '2')
         ->assertDontSee('Search is temporarily unavailable.')
@@ -169,9 +167,9 @@ it('automatically restores the requested search page and filters when the index 
 });
 
 it('does not overlap slow automatic retries or a manual retry', function () {
-    $this->actingAs(User::factory()->create(['owner' => true]));
+    $this->actingAs(User::factory()->create());
 
-    Route::middleware('web')->get('/users', function (Request $request) {
+    Route::middleware('web')->get('/contacts', function (Request $request) {
         if ($request->inertia()) {
             Sleep::for(4)->seconds();
         }
@@ -179,7 +177,7 @@ it('does not overlap slow automatic retries or a manual retry', function () {
         throw new SearchIndexUnavailable;
     });
 
-    $page = visit('/users?search=Recovery&role=owner&trashed=with')
+    $page = visit('/contacts?search=Recovery&trashed=with')
         ->assertSee('Search is temporarily unavailable.');
 
     observeSearchRecoveryRequests($page, 'Try again');
@@ -201,16 +199,16 @@ it('does not overlap slow automatic retries or a manual retry', function () {
 
     $page->assertSee('Search is temporarily unavailable.')
         ->assertQueryStringHas('search', 'Recovery')
-        ->assertQueryStringHas('role', 'owner')
         ->assertQueryStringHas('trashed', 'with')
         ->assertNoJavaScriptErrors();
 });
 
 it('cancels the pending retry and stops polling after leaving the unavailable search', function () {
-    $owner = User::factory()->create(['owner' => true]);
-    $this->actingAs($owner);
+    $actor = User::factory()->create();
+    Contact::factory()->for($actor->account)->create(['phone' => '555-0101']);
+    $this->actingAs($actor);
 
-    Route::middleware('web')->get('/users', function (Request $request) {
+    Route::middleware('web')->get('/contacts', function (Request $request) {
         if ($request->filled('search')) {
             if ($request->inertia()) {
                 Sleep::for(4)->seconds();
@@ -219,17 +217,16 @@ it('cancels the pending retry and stops polling after leaving the unavailable se
             throw new SearchIndexUnavailable;
         }
 
-        return app()->call([app(UsersController::class), 'index']);
+        return app()->call([app(ContactsController::class), 'index']);
     });
 
-    $page = visit('/users?search=Recovery&role=owner&trashed=with')
+    $page = visit('/contacts?search=Recovery&trashed=with')
         ->assertSee('Search is temporarily unavailable.');
 
     observeSearchRecoveryRequests($page, 'View the list without searching');
     $page->wait(8)
-        ->assertSeeIn('[data-slot="table-body"]', $owner->email)
+        ->assertSeeIn('[data-slot="table-body"]', '555-0101')
         ->assertQueryStringMissing('search')
-        ->assertQueryStringHas('role', 'owner')
         ->assertQueryStringHas('trashed', 'with')
         ->wait(3.5)
         ->assertNoJavaScriptErrors();
@@ -247,7 +244,7 @@ function observeSearchRecoveryRequests(AwaitableWebpage $page, string $action): 
         window.searchRecovery = { starts: 0, active: new Set(), maxActive: 0, cancelledSearches: 0, actionDisabled: false };
         document.addEventListener('inertia:start', event => {
             const visit = event.detail.visit;
-            if (visit.url.pathname !== '/users') return;
+            if (visit.url.pathname !== '/contacts') return;
             const observed = window.searchRecovery;
             observed.starts++;
             observed.active.add(visit.id);
@@ -262,7 +259,7 @@ function observeSearchRecoveryRequests(AwaitableWebpage $page, string $action): 
         });
         document.addEventListener('inertia:finish', event => {
             const visit = event.detail.visit;
-            if (visit.url.pathname !== '/users') return;
+            if (visit.url.pathname !== '/contacts') return;
             const observed = window.searchRecovery;
             observed.active.delete(visit.id);
             if (visit.cancelled && visit.url.searchParams.has('search')) observed.cancelledSearches++;

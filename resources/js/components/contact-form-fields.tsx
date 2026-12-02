@@ -1,13 +1,14 @@
 import type { InertiaFormProps } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { AddressFields, type AddressFormData, InputField, SelectField } from '@/components/resource-form-fields';
+import { InputField, SelectField } from '@/components/resource-form-fields';
 import type { UserOrganizationCollection } from '@/types/resources';
 
-export type ContactFormData = AddressFormData & {
+export type ContactFormData = {
     first_name: string;
     last_name: string;
     organization_id: string;
     email: string;
+    phone: string;
 };
 
 export function ContactFormFields({ form, organizations }: { form: InertiaFormProps<ContactFormData>; organizations: UserOrganizationCollection }) {
@@ -62,7 +63,19 @@ export function ContactFormFields({ form, organizations }: { form: InertiaFormPr
                     disabled={processing}
                 />
             </div>
-            <AddressFields data={data} errors={errors} onChange={(field, value) => setData(field, value)} disabled={processing} />
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <InputField
+                    id="phone"
+                    label={t('Phone')}
+                    type="tel"
+                    autoComplete="tel"
+                    value={data.phone}
+                    onChange={(event) => setData('phone', event.target.value)}
+                    error={errors.phone}
+                    maxLength={50}
+                    disabled={processing}
+                />
+            </div>
         </>
     );
 }

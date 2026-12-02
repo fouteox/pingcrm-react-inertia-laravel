@@ -21,11 +21,6 @@ use Laravel\Scout\Searchable;
     'name',
     'email',
     'phone',
-    'address',
-    'city',
-    'region',
-    'country',
-    'postal_code',
 ])]
 final class Organization extends Model
 {

@@ -39,16 +39,12 @@ function useTypesenseSearchResponse(string $index, Closure $response): void
     config()->set('scout.driver', 'typesense');
 }
 
-function assertNativeTypesenseFilters(array $parameters, int $accountId, ?string $role = null, ?string $trashed = null): void
+function assertNativeTypesenseFilters(array $parameters, int $accountId, ?string $trashed = null): void
 {
     $filters = ['account_id:='.$accountId, 'search_deleted:=false', 'search_revision:>=0'];
 
     if ($trashed !== 'with') {
         $filters[] = '__soft_deleted:='.($trashed === 'only' ? '1' : '0');
-    }
-
-    if ($role !== null) {
-        $filters[] = 'owner:='.($role === 'owner' ? 'true' : 'false');
     }
 
     expect($parameters['filter_curated_hits'])->toBeTrue()
@@ -92,69 +88,60 @@ it('paginates typo matches beyond 1200 records through native Typesense paginati
 })->with([
     'contacts' => [Contact::class, 'contacts', 'last_name:asc,first_name:asc'],
     'organizations' => [Organization::class, 'organizations', 'name:asc'],
-    'users' => [User::class, 'users', 'last_name:asc,first_name:asc'],
 ]);
 
-it('paginates zero searches using native tenant role and trash filters', function (string $role, ?string $trashed) {
+it('paginates zero searches using native tenant and trash filters', function (?string $trashed) {
     $account = Account::factory()->create();
-    $actor = User::factory()->for($account)->create(['owner' => true]);
+    $actor = User::factory()->for($account)->create();
     $attributes = ['first_name' => '0', 'last_name' => 'Person'];
-    User::factory(3)->create($attributes);
-    $users = User::factory(16)->for($account)->create([...$attributes, 'owner' => false]);
-    $deletedUsers = User::factory(17)->for($account)->create([...$attributes, 'owner' => false, 'deleted_at' => now()]);
-    $owners = User::factory(18)->for($account)->create([...$attributes, 'owner' => true]);
-    $deletedOwners = User::factory(19)->for($account)->create([...$attributes, 'owner' => true, 'deleted_at' => now()]);
-    $active = $role === 'owner' ? $owners : $users;
-    $deleted = $role === 'owner' ? $deletedOwners : $deletedUsers;
+    Contact::factory(3)->create($attributes);
+    $active = Contact::factory(16)->for($account)->create($attributes);
+    $deleted = Contact::factory(17)->for($account)->create([...$attributes, 'deleted_at' => now()]);
     $expected = match ($trashed) {
         'with' => $active->concat($deleted),
         'only' => $deleted,
         default => $active,
     };
-    useTypesenseSearchResponse('users', function (array $parameters) use ($account, $role, $trashed, $expected): array {
+    useTypesenseSearchResponse('contacts', function (array $parameters) use ($account, $trashed, $expected): array {
         expect($parameters['q'])->toBe('0');
-        assertNativeTypesenseFilters($parameters, $account->id, $role, $trashed);
+        assertNativeTypesenseFilters($parameters, $account->id, $trashed);
 
         return [
             'found' => $expected->count(),
             'hits' => $expected->forPage($parameters['page'], $parameters['per_page'])
-                ->map(fn (User $user) => ['document' => ['id' => (string) $user->id]])->values()->all(),
+                ->map(fn (Contact $contact) => ['document' => ['id' => (string) $contact->id]])->values()->all(),
         ];
     });
     $expectedPage = $expected->slice(15, 15)->pluck('id')->all();
 
     $this->actingAs($actor)
-        ->get('/users?'.http_build_query(['search' => '0', 'role' => $role, 'trashed' => $trashed, 'page' => 2]))
+        ->get('/contacts?'.http_build_query(['search' => '0', 'trashed' => $trashed, 'page' => 2]))
         ->assertInertia(fn (Assert $assert) => $assert
             ->where('filters.search', '0')
-            ->where('users.meta.total', $expected->count())
-            ->where('users.meta.last_page', (int) ceil($expected->count() / 15))
-            ->where('users.meta.current_page', 2)
-            ->where('users.data', fn ($data): bool => collect($data)->pluck('id')->all() === $expectedPage));
+            ->where('contacts.meta.total', $expected->count())
+            ->where('contacts.meta.last_page', (int) ceil($expected->count() / 15))
+            ->where('contacts.meta.current_page', 2)
+            ->where('contacts.data', fn ($data): bool => collect($data)->pluck('id')->all() === $expectedPage));
 })->with([
-    'active users' => ['user', null],
-    'all users' => ['user', 'with'],
-    'deleted users' => ['user', 'only'],
-    'active owners' => ['owner', null],
-    'all owners' => ['owner', 'with'],
-    'deleted owners' => ['owner', 'only'],
+    'active contacts' => [null],
+    'all contacts' => ['with'],
+    'deleted contacts' => ['only'],
 ]);
 
 it('returns a native empty result when no records match the indexed filters', function (string $model, string $resource) {
     $account = Account::factory()->create();
-    $actor = User::factory()->for($account)->create(['owner' => false]);
-    $attributes = $model === User::class ? ['owner' => true] : [];
-    $model::factory()->create($attributes);
-    $model::factory()->for($account)->create([...$attributes, 'deleted_at' => now()]);
+    $actor = User::factory()->for($account)->create();
+    $model::factory()->create();
+    $model::factory()->for($account)->create(['deleted_at' => now()]);
 
-    useTypesenseSearchResponse($resource, function (array $parameters) use ($account, $model): array {
-        assertNativeTypesenseFilters($parameters, $account->id, $model === User::class ? 'owner' : null);
+    useTypesenseSearchResponse($resource, function (array $parameters) use ($account): array {
+        assertNativeTypesenseFilters($parameters, $account->id);
 
         return ['found' => 0, 'hits' => []];
     });
 
     $this->actingAs($actor)
-        ->get("/$resource?".http_build_query(['search' => 'anything', 'role' => $model === User::class ? 'owner' : null]))
+        ->get("/$resource?".http_build_query(['search' => 'anything']))
         ->assertInertia(fn (Assert $assert) => $assert
             ->where("$resource.meta.total", 0)
             ->where("$resource.meta.last_page", 1)
@@ -162,7 +149,6 @@ it('returns a native empty result when no records match the indexed filters', fu
 })->with([
     'contacts' => [Contact::class, 'contacts'],
     'organizations' => [Organization::class, 'organizations'],
-    'users' => [User::class, 'users'],
 ]);
 
 it('keeps name ordering stable across search pages when names are identical', function () {
@@ -177,10 +163,10 @@ it('keeps name ordering stable across search pages when names are identical', fu
             ->where('contacts.data.0.id', $contacts->last()->id));
 });
 
-it('serves authorized rows when an indexed hit no longer matches SQL filters', function (string $model, string $resource, string $change, ?string $role, ?string $trashed) {
+it('serves authorized rows when an indexed hit no longer matches SQL filters', function (string $model, string $resource, string $change, ?string $trashed) {
     $account = Account::factory()->create();
-    $actor = User::factory()->for($account)->create(['owner' => true]);
-    $attributes = $model === User::class ? ['owner' => false] : [];
+    $actor = User::factory()->for($account)->create();
+    $attributes = [];
 
     if ($trashed === 'only') {
         $attributes['deleted_at'] = now();
@@ -192,33 +178,29 @@ it('serves authorized rows when an indexed hit no longer matches SQL filters', f
 
     match ($change) {
         'tenant' => $row->update(['account_id' => Account::factory()->create()->id]),
-        'role' => $row->update(['owner' => true]),
         'deleted' => $row->update(['deleted_at' => now()]),
         'restored' => $row->update(['deleted_at' => null]),
         'removed' => $row->delete(),
     };
 
-    useTypesenseSearchResponse($resource, function (array $parameters) use ($account, $role, $trashed, $records): array {
-        assertNativeTypesenseFilters($parameters, $account->id, $role, $trashed);
+    useTypesenseSearchResponse($resource, function (array $parameters) use ($account, $trashed, $records): array {
+        assertNativeTypesenseFilters($parameters, $account->id, $trashed);
 
         return ['found' => 15, 'hits' => $records->map(fn ($record): array => ['document' => ['id' => (string) $record->id]])->all()];
     });
 
-    $this->actingAs($actor)->get("/$resource?".http_build_query(['search' => 'common', 'role' => $role, 'trashed' => $trashed]))
+    $this->actingAs($actor)->get("/$resource?".http_build_query(['search' => 'common', 'trashed' => $trashed]))
         ->assertOk()->assertInertia(fn (Assert $assert) => $assert
         ->where("$resource.meta.total", 15)
         ->has("$resource.data", 14)
         ->where("$resource.data", fn ($data) => collect($data)->pluck('id')->all() === $records->take(14)->modelKeys()));
 })->with([
-    'contact moved to another tenant' => [Contact::class, 'contacts', 'tenant', null, null],
-    'organization moved to another tenant' => [Organization::class, 'organizations', 'tenant', null, null],
-    'user moved to another tenant' => [User::class, 'users', 'tenant', 'user', null],
-    'contact deleted' => [Contact::class, 'contacts', 'deleted', null, null],
-    'organization deleted' => [Organization::class, 'organizations', 'deleted', null, null],
-    'user deleted' => [User::class, 'users', 'deleted', 'user', null],
-    'contact restored while viewing trash' => [Contact::class, 'contacts', 'restored', null, 'only'],
-    'user role changed' => [User::class, 'users', 'role', 'user', null],
-    'contact permanently deleted' => [Contact::class, 'contacts', 'removed', null, null],
+    'contact moved to another tenant' => [Contact::class, 'contacts', 'tenant', null],
+    'organization moved to another tenant' => [Organization::class, 'organizations', 'tenant', null],
+    'contact deleted' => [Contact::class, 'contacts', 'deleted', null],
+    'organization deleted' => [Organization::class, 'organizations', 'deleted', null],
+    'contact restored while viewing trash' => [Contact::class, 'contacts', 'restored', 'only'],
+    'contact permanently deleted' => [Contact::class, 'contacts', 'removed', null],
 ]);
 
 it('reports a failed native Typesense request instead of returning an empty page', function () {
@@ -370,36 +352,38 @@ it('reindexes active and trashed contacts when their organization changes', func
     'restored' => ['restored', 'Old name'],
 ]);
 
-it('serves the native user page when an unrelated contact changes before or during the search', function (bool $duringSearch) {
-    $actor = User::factory()->create(['first_name' => 'Ada', 'owner' => true]);
+it('serves the native organization page when an unrelated contact changes before or during the search', function (bool $duringSearch) {
+    $actor = User::factory()->create();
+    $organization = Organization::factory()->for($actor->account)->create(['name' => 'Ada']);
     $contact = Contact::factory()->for($actor->account)->create();
     config()->set('search.synchronous', false);
     $change = fn () => app(App\Services\SearchIndex::class)->mutate(
         $actor->account_id,
         fn () => tap($contact)->update(['last_name' => 'Changed']),
     );
-    useTypesenseSearchResponse('users', function (array $parameters) use ($actor, $duringSearch, $change): array {
-        assertNativeTypesenseFilters($parameters, $actor->account_id, 'owner');
+    useTypesenseSearchResponse('organizations', function (array $parameters) use ($actor, $organization, $duringSearch, $change): array {
+        assertNativeTypesenseFilters($parameters, $actor->account_id);
 
         if ($duringSearch) {
             $change();
         }
 
-        return ['found' => 1, 'hits' => [['document' => ['id' => (string) $actor->id]]]];
+        return ['found' => 1, 'hits' => [['document' => ['id' => (string) $organization->id]]]];
     });
 
     if (! $duringSearch) {
         $change();
     }
 
-    $this->actingAs($actor)->get('/users?search=Ada&role=owner')->assertOk()
+    $this->actingAs($actor)->get('/organizations?search=Ada')->assertOk()
         ->assertInertia(fn (Assert $assert) => $assert
-            ->where('users.meta.total', 1)
-            ->where('users.data.0.id', $actor->id));
+            ->where('organizations.meta.total', 1)
+            ->where('organizations.data.0.id', $organization->id));
 })->with(['pending before search' => false, 'committed during search' => true]);
 
 it('retries the complete search once when its retired collection is removed during a generation switch', function () {
-    $actor = User::factory()->create(['first_name' => 'Ada', 'owner' => true]);
+    $actor = User::factory()->create();
+    $contact = Contact::factory()->for($actor->account)->create(['first_name' => 'Ada']);
     $old = '11111111-1111-4111-8111-111111111111';
     $new = '22222222-2222-4222-8222-222222222222';
     DB::table('search_index_manifest')->update(['active_generation' => $old]);
@@ -412,7 +396,7 @@ it('retries the complete search once when its retired collection is removed duri
         },
         new GuzzleHttp\Psr7\Response(200, body: json_encode([
             'found' => 1,
-            'hits' => [['document' => ['id' => (string) $actor->id]]],
+            'hits' => [['document' => ['id' => (string) $contact->id]]],
         ], JSON_THROW_ON_ERROR)),
     ]));
     $handler->push(GuzzleHttp\Middleware::history($requests));
@@ -426,14 +410,14 @@ it('retries the complete search once when its retired collection is removed duri
     app(EngineManager::class)->extend('typesense', fn () => new TypesenseEngine($client, 1000));
     config()->set('scout.driver', 'typesense');
 
-    $this->actingAs($actor)->get('/users?search=Ada&role=owner&trashed=with&page=1')
+    $this->actingAs($actor)->get('/contacts?search=Ada&trashed=with&page=1')
         ->assertOk()->assertInertia(fn (Assert $assert) => $assert
-        ->where('users.meta.total', 1)
-        ->where('users.data.0.id', $actor->id));
+        ->where('contacts.meta.total', 1)
+        ->where('contacts.data.0.id', $contact->id));
 
     expect($requests)->toHaveCount(2)
-        ->and($requests[0]['request']->getUri()->getPath())->toContain('users__'.$old)
-        ->and($requests[1]['request']->getUri()->getPath())->toContain('users__'.$new)
+        ->and($requests[0]['request']->getUri()->getPath())->toContain('contacts__'.$old)
+        ->and($requests[1]['request']->getUri()->getPath())->toContain('contacts__'.$new)
         ->and($requests[1]['request']->getUri()->getQuery())->toBe($requests[0]['request']->getUri()->getQuery());
 });
 
@@ -453,5 +437,5 @@ it('bounds retries when retired collections disappear during repeated generation
     config()->set('scout.driver', 'typesense');
 
     $this->expectException(SearchIndexUnavailable::class);
-    $this->actingAs($actor)->get('/users?search=Ada');
+    $this->actingAs($actor)->get('/contacts?search=Ada');
 });

@@ -13,7 +13,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Scout\Searchable;
 
 #[Fillable([
     'account_id',
@@ -22,60 +21,18 @@ use Laravel\Scout\Searchable;
     'email',
     'email_verified_at',
     'password',
-    'owner',
     'photo',
 ])]
 #[Hidden(['password', 'remember_token'])]
 final class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use Concerns\Filterable, HasFactory, Notifiable, Searchable, SoftDeletes;
-
-    /**
-     * Retrieve the model for a bound value.
-     *
-     * @param  string|null  $field
-     */
-    public function resolveRouteBinding(mixed $value, mixed $field = null): static
-    {
-        return $this->where($field ?? 'id', $value)->withTrashed()->firstOrFail();
-    }
+    use HasFactory, Notifiable, SoftDeletes;
 
     /** @return BelongsTo<Account, $this> */
     public function account(): BelongsTo
     {
         return $this->belongsTo(Account::class);
-    }
-
-    public function isDemoUser(): bool
-    {
-        return $this->email === 'johndoe@example.com';
-    }
-
-    public function isProtectedDemoUser(): bool
-    {
-        return app()->isProduction() && $this->isDemoUser();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function toSearchableArray(): array
-    {
-        return [
-            'id' => (string) $this->id,
-            'account_id' => $this->account_id,
-            'first_name' => $this->first_name,
-            'last_name' => $this->last_name,
-            'email' => $this->email,
-            'owner' => (bool) $this->owner,
-            'created_at' => $this->created_at->timestamp ?? 0,
-        ];
-    }
-
-    public function searchIndexShouldBeUpdated(): bool
-    {
-        return $this->isDirty(array_keys($this->toSearchableArray()));
     }
 
     /** @return Attribute<string, never> */

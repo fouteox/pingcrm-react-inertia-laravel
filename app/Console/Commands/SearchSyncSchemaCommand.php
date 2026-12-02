@@ -6,7 +6,6 @@ namespace App\Console\Commands;
 
 use App\Models\Contact;
 use App\Models\Organization;
-use App\Models\User;
 use App\Services\SearchGenerations;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -27,7 +26,7 @@ final class SearchSyncSchemaCommand extends Command
 {
     public function handle(Client $client, SearchGenerations $generations): int
     {
-        /** @var array<class-string<Contact|Organization|User>, array{collection-schema: SearchSchema}> $settings */
+        /** @var array<class-string<Contact|Organization>, array{collection-schema: SearchSchema}> $settings */
         $settings = Config::array('scout.typesense.model-settings');
         $prepared = [];
 

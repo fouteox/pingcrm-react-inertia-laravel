@@ -14,27 +14,26 @@ beforeEach(function () {
 });
 
 it('renders an initial unavailable page with its retry status and preserves the query filters', function () {
-    $this->actingAs(User::factory()->create(['owner' => true]));
+    $this->actingAs(User::factory()->create());
 
-    $this->get('https://search.example.test/testing/search-unavailable?page=2&role=owner&search=0&trashed=with')
+    $this->get('https://search.example.test/testing/search-unavailable?page=2&search=0&trashed=with')
         ->assertServiceUnavailable()
         ->assertHeader('Retry-After', '3')
         ->assertInertia(fn (Assert $assert) => $assert
             ->component('search-unavailable')
             ->where('retryAfter', 3)
-            ->where('retryUrl', 'https://search.example.test/testing/search-unavailable?page=2&role=owner&search=0&trashed=with')
-            ->where('listUrl', 'https://search.example.test/testing/search-unavailable?role=owner&trashed=with')
-            ->missing('users')
+            ->where('retryUrl', 'https://search.example.test/testing/search-unavailable?page=2&search=0&trashed=with')
+            ->where('listUrl', 'https://search.example.test/testing/search-unavailable?trashed=with')
             ->missing('contacts')
             ->missing('organizations')
         );
 });
 
 it('returns a valid Inertia error response during client navigation', function () {
-    $this->actingAs(User::factory()->create(['owner' => true]));
+    $this->actingAs(User::factory()->create());
     $version = $this->get('/')->inertiaPage()['version'];
 
-    $this->get('https://search.example.test/testing/search-unavailable?page=82&role=owner&search=0', [
+    $this->get('https://search.example.test/testing/search-unavailable?page=82&search=0&trashed=only', [
         'X-Inertia' => 'true',
         'X-Inertia-Version' => $version,
     ])
@@ -43,9 +42,9 @@ it('returns a valid Inertia error response during client navigation', function (
         ->assertHeader('X-Inertia', 'true')
         ->assertJsonPath('component', 'search-unavailable')
         ->assertJsonPath('props.retryAfter', 3)
-        ->assertJsonPath('props.retryUrl', 'https://search.example.test/testing/search-unavailable?page=82&role=owner&search=0')
-        ->assertJsonPath('props.listUrl', 'https://search.example.test/testing/search-unavailable?role=owner')
-        ->assertJsonMissingPath('props.users');
+        ->assertJsonPath('props.retryUrl', 'https://search.example.test/testing/search-unavailable?page=82&search=0&trashed=only')
+        ->assertJsonPath('props.listUrl', 'https://search.example.test/testing/search-unavailable?trashed=only')
+        ->assertJsonMissingPath('props.contacts');
 });
 
 it('keeps ordinary JSON failures as HTTP errors instead of rendering an Inertia page', function () {

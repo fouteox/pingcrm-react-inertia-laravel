@@ -9,7 +9,6 @@ use App\Jobs\SearchIndexProjection;
 use App\Models\Account;
 use App\Models\Contact;
 use App\Models\Organization;
-use App\Models\User;
 use Closure;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -24,8 +23,8 @@ use Throwable;
 
 final class SearchIndex
 {
-    /** @var list<class-string<Contact|Organization|User>> */
-    private const array MODELS = [Contact::class, Organization::class, User::class];
+    /** @var list<class-string<Contact|Organization>> */
+    private const array MODELS = [Contact::class, Organization::class];
 
     public function __construct(
         private readonly VersionedSearchDocuments $documents,
@@ -33,7 +32,7 @@ final class SearchIndex
     ) {}
 
     /**
-     * @template TModel of Contact|Organization|User
+     * @template TModel of Contact|Organization
      *
      * @param  Closure(): TModel  $mutation
      * @return TModel
@@ -208,7 +207,7 @@ final class SearchIndex
         }
     }
 
-    /** @return array{stage: int, id: int, models: list<Contact|Organization|User>, targets: array{active: ?string, building: ?string}}|null */
+    /** @return array{stage: int, id: int, models: list<Contact|Organization>, targets: array{active: ?string, building: ?string}}|null */
     private function snapshot(SearchIndexProjection $projection, int $limit): ?array
     {
         $targets = $this->generations->captureTargets();
@@ -289,7 +288,7 @@ final class SearchIndex
         ];
     }
 
-    /** @return list<Contact|Organization|User> */
+    /** @return list<Contact|Organization> */
     private function models(SearchIndexProjection $projection, int $stage, int $lastId, int $upperId, int $limit): array
     {
         if ($projection->modelClass !== null && $stage === 0) {
@@ -322,7 +321,7 @@ final class SearchIndex
             ->forPageAfterId($limit, $lastId)->get()->all());
     }
 
-    /** @return EloquentBuilder<Contact>|EloquentBuilder<Organization>|EloquentBuilder<User> */
+    /** @return EloquentBuilder<Contact>|EloquentBuilder<Organization> */
     private function modelQuery(SearchIndexProjection $projection, int $stage): EloquentBuilder
     {
         $modelClass = $projection->modelClass === null ? self::MODELS[$stage] : Contact::class;
@@ -404,9 +403,7 @@ final class SearchIndex
     private function withoutSearchSyncing(Closure $callback): mixed
     {
         return Contact::withoutSyncingToSearch(
-            fn () => Organization::withoutSyncingToSearch(
-                fn () => User::withoutSyncingToSearch($callback)
-            )
+            fn () => Organization::withoutSyncingToSearch($callback)
         );
     }
 }

@@ -1,4 +1,4 @@
-import { Building, ChevronsLeftRightEllipsis, Contact, LayoutGrid, SparklesIcon, Users } from 'lucide-react';
+import { Building, ChevronsLeftRightEllipsis, Contact, LayoutGrid, SparklesIcon } from 'lucide-react';
 import React from 'react';
 import AppLogo from '@/components/app-logo';
 import { MobileAwareLink } from '@/components/mobile-aware-link';
@@ -12,7 +12,6 @@ import { dashboard, fadogen } from '@/wayfinder/routes';
 import contacts from '@/wayfinder/routes/contacts';
 import organizations from '@/wayfinder/routes/organizations';
 import reverb from '@/wayfinder/routes/reverb';
-import users from '@/wayfinder/routes/users';
 
 export function AppSidebar() {
     const mainNavItems: NavItem[] = React.useMemo(
@@ -33,12 +32,6 @@ export function AppSidebar() {
                 count: 2,
                 href: contacts.index(),
                 icon: Contact,
-            },
-            {
-                title: 'User',
-                count: 2,
-                href: users.index(),
-                icon: Users,
             },
             {
                 title: 'Fadogen',

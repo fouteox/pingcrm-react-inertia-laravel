@@ -9,7 +9,6 @@ use App\Http\Controllers\Feature;
 use App\Http\Controllers\FetchTranslationsController;
 use App\Http\Controllers\OrganizationsController;
 use App\Http\Controllers\ReverbExampleController;
-use App\Http\Controllers\UsersController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -27,10 +26,6 @@ Route::controller(AuthenticatedSessionController::class)->group(function () {
 Route::middleware('auth')->group(function () {
     // Dashboard
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-
-    // Users
-    Route::resource('users', UsersController::class)->except(['show']);
-    Route::put('users/{user}/restore', [UsersController::class, 'restore'])->name('users.restore');
 
     // Organizations
     Route::resource('organizations', OrganizationsController::class)->except(['show']);

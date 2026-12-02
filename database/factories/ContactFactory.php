@@ -20,11 +20,6 @@ final class ContactFactory extends Factory
             'last_name' => fake()->lastName(),
             'email' => fake()->unique()->safeEmail(),
             'phone' => fake()->tollFreePhoneNumber(),
-            'address' => fake()->streetAddress(),
-            'city' => fake()->city(),
-            'region' => fake()->state(),
-            'country' => 'US',
-            'postal_code' => fake()->postcode(),
             'is_favorite' => fake()->boolean(20),
         ];
     }
