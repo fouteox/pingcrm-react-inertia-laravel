@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
+use App\Models\Contact;
 use App\Services\VersionedSearchDocuments;
 use GuzzleHttp\Client as HttpClient;
 use GuzzleHttp\Handler\MockHandler;
@@ -29,9 +29,9 @@ function versionedDocumentsTransport(array $responses, array &$history): Version
 it('creates a versioned searchable document using the native Typesense SDK', function () {
     $history = [];
     $documents = versionedDocumentsTransport([new Response(201, body: '{}')], $history);
-    $user = (new User)->forceFill(['id' => 12, 'account_id' => 7, 'first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'ada@example.test', 'owner' => true]);
+    $contact = (new Contact)->forceFill(['id' => 12, 'account_id' => 7, 'first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'ada@example.test']);
 
-    $documents->write($user, 7, 3);
+    $documents->write($contact, 7, 3);
 
     expect($history)->toHaveCount(1);
     $request = $history[0]['request'];
@@ -47,9 +47,9 @@ it('leaves missing collections unavailable instead of recreating an incomplete i
         new Response(201, body: '{}'),
         new Response(201, body: '{}'),
     ], $history);
-    $user = (new User)->forceFill(['id' => 12, 'account_id' => 7, 'last_name' => 'Candidate']);
+    $contact = (new Contact)->forceFill(['id' => 12, 'account_id' => 7, 'last_name' => 'Candidate']);
 
-    expect(fn () => $documents->write($user, 7, 3))->toThrow(ObjectNotFound::class);
+    expect(fn () => $documents->write($contact, 7, 3))->toThrow(ObjectNotFound::class);
     expect($history)->toHaveCount(1);
 });
 
@@ -60,9 +60,9 @@ it('conditionally replaces existing and unversioned documents without lowering a
         new Response(200, body: '{"num_updated":0}'),
         new Response(200, body: '{"id":"12","account_id":7,"search_revision":9,"search_deleted":false}'),
     ], $history);
-    $user = (new User)->forceFill(['id' => 12, 'account_id' => 7, 'last_name' => 'Old']);
+    $contact = (new Contact)->forceFill(['id' => 12, 'account_id' => 7, 'last_name' => 'Old']);
 
-    $documents->write($user, 7, 3);
+    $documents->write($contact, 7, 3);
 
     expect($history)->toHaveCount(3);
     parse_str($history[1]['request']->getUri()->getQuery(), $query);
@@ -78,7 +78,7 @@ it('does not acknowledge a rejected conditional update with an old revision', fu
         new Response(200, body: '{"id":"12","account_id":7,"search_revision":2,"search_deleted":false}'),
     ], $history);
 
-    expect(fn () => $documents->write((new User)->forceFill(['id' => 12]), 7, 3))
+    expect(fn () => $documents->write((new Contact)->forceFill(['id' => 12]), 7, 3))
         ->toThrow(TypesenseClientError::class);
 });
 
@@ -89,7 +89,7 @@ it('retains a versioned tombstone that stale creations cannot replace', function
         new Response(200, body: '{"num_updated":1}'),
     ], $history);
 
-    $documents->write((new User)->forceFill(['id' => 12]), 7, 8, deleted: true);
+    $documents->write((new Contact)->forceFill(['id' => 12]), 7, 8, deleted: true);
 
     $body = json_decode((string) $history[1]['request']->getBody(), true, flags: JSON_THROW_ON_ERROR);
     expect($body)->toMatchArray(['id' => '12', 'account_id' => 7, 'search_revision' => 8, 'search_deleted' => true, '__soft_deleted' => 1])
@@ -101,7 +101,7 @@ it('retains a versioned tombstone that stale creations cannot replace', function
 it('retrieves a bounded first page of obsolete IDs with native Typesense filters', function (int $limit) {
     $history = [];
     $ids = range(1, $limit);
-    $model = new User;
+    $model = new Contact;
     $documents = versionedDocumentsTransport([
         new Response(200, body: json_encode([
             'found' => 500,
@@ -133,7 +133,7 @@ it('rejects an unbounded obsolete document page before contacting Typesense', fu
     $history = [];
     $documents = versionedDocumentsTransport([], $history);
 
-    expect(fn () => $documents->staleIds(new User, 7, 3, $limit))->toThrow(InvalidArgumentException::class);
+    expect(fn () => $documents->staleIds(new Contact, 7, 3, $limit))->toThrow(InvalidArgumentException::class);
     expect($history)->toBeEmpty();
 })->with([-1, 0, 251]);
 
@@ -143,7 +143,7 @@ it('does not accept a cut off stale document search as a complete rebuild page',
         new Response(200, body: '{"found":0,"hits":[],"search_cutoff":true}'),
     ], $history);
 
-    expect(fn () => $documents->staleIds(new User, 7, 3, 100))->toThrow(TypesenseClientError::class);
+    expect(fn () => $documents->staleIds(new Contact, 7, 3, 100))->toThrow(TypesenseClientError::class);
     expect($history)->toHaveCount(1);
 });
 
@@ -153,7 +153,7 @@ it('rejects obsolete documents whose model IDs cannot be validated', function (a
         new Response(200, body: json_encode(['found' => 1, 'hits' => [['document' => $document]]], JSON_THROW_ON_ERROR)),
     ], $history);
 
-    expect(fn () => $documents->staleIds(new User, 7, 3, 100))->toThrow(TypesenseClientError::class);
+    expect(fn () => $documents->staleIds(new Contact, 7, 3, 100))->toThrow(TypesenseClientError::class);
     expect($history)->toHaveCount(1);
 })->with([
     'missing ID' => [[]],
@@ -172,7 +172,7 @@ it('rejects incomplete or malformed obsolete document search responses', functio
         new Response(200, body: json_encode($response, JSON_THROW_ON_ERROR)),
     ], $history);
 
-    expect(fn () => $documents->staleIds(new User, 7, 3, 100))->toThrow(TypesenseClientError::class);
+    expect(fn () => $documents->staleIds(new Contact, 7, 3, 100))->toThrow(TypesenseClientError::class);
     expect($history)->toHaveCount(1);
 })->with([
     'missing total' => [['hits' => []]],
@@ -187,6 +187,6 @@ it('does not treat a missing collection as an empty obsolete document page', fun
     $history = [];
     $documents = versionedDocumentsTransport([new Response(404, body: '{"message":"missing collection"}')], $history);
 
-    expect(fn () => $documents->staleIds(new User, 7, 3, 100))->toThrow(ObjectNotFound::class);
+    expect(fn () => $documents->staleIds(new Contact, 7, 3, 100))->toThrow(ObjectNotFound::class);
     expect($history)->toHaveCount(1);
 });

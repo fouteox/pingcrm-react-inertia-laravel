@@ -28,11 +28,6 @@ final class ContactRequest extends FormRequest
             ],
             'email' => ['nullable', 'string', 'max:50', 'email'],
             'phone' => ['nullable', 'string', 'max:50'],
-            'address' => ['nullable', 'string', 'max:150'],
-            'city' => ['nullable', 'string', 'max:50'],
-            'region' => ['nullable', 'string', 'max:50'],
-            'country' => ['nullable', 'string', 'max:2'],
-            'postal_code' => ['nullable', 'string', 'max:25'],
         ];
     }
 }

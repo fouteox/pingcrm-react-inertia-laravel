@@ -11,6 +11,7 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Typesense\Client;
 use Typesense\Exceptions\RequestUnauthorized;
 
@@ -116,3 +117,39 @@ it('waits for a background generation through the existing synchronous option', 
     expect(DB::table('search_index_manifest')->value('active_generation'))->not->toBeNull()
         ->and(DB::table('search_index_manifest')->value('building_generation'))->toBeNull();
 });
+
+it('lets a candidate generation finish when its journal and checkpoints predate the removal of the users index', function () {
+    $contact = Contact::withoutSyncingToSearch(fn () => Contact::factory()->create());
+    $generation = (string) Str::uuid();
+    DB::table('search_index_generations')->insert(['generation' => $generation]);
+    DB::table('search_index_manifest')->update(['building_generation' => $generation, 'phase' => 'catchup', 'created_collections' => 3]);
+    DB::table('search_generation_changes')->insert([
+        ['generation' => $generation, 'account_id' => $contact->account_id, 'model_class' => 'App\\Models\\User', 'model_id' => 7, 'revision' => 1],
+        ['generation' => $generation, 'account_id' => $contact->account_id, 'model_class' => Contact::class, 'model_id' => $contact->id, 'revision' => 1],
+    ]);
+    generationTransport([new Response(201, body: '{}')]);
+
+    (require database_path('migrations/2026_12_02_122258_reset_search_checkpoints_after_retiring_users_index.php'))->up();
+
+    $generations = app(SearchGenerations::class);
+
+    expect($generations->project($generation))->toBeTrue()
+        ->and($generations->activeGeneration())->toBe($generation)
+        ->and(DB::table('search_generation_changes')->count())->toBe(0)
+        ->and(DB::table('search_index_manifest')->value('created_collections'))->toBe(2);
+});
+
+it('brings candidate checkpoints back within the two indexed models', function (string $phase, array $checkpoint, array $expected) {
+    $generation = (string) Str::uuid();
+    DB::table('search_index_manifest')->update(['building_generation' => $generation, 'phase' => $phase, ...$checkpoint]);
+
+    (require database_path('migrations/2026_12_02_122258_reset_search_checkpoints_after_retiring_users_index.php'))->up();
+
+    expect((array) DB::table('search_index_manifest')->first(['phase', 'created_collections', 'stage', 'last_id', 'upper_id']))
+        ->toBe(['phase' => $phase, ...$expected]);
+})->with([
+    'all three collections created' => ['preparing', ['created_collections' => 3], ['created_collections' => 2, 'stage' => 0, 'last_id' => 0, 'upper_id' => null]],
+    'backfilling users' => ['backfill', ['created_collections' => 3, 'stage' => 2, 'last_id' => 9, 'upper_id' => 12], ['created_collections' => 2, 'stage' => 2, 'last_id' => 0, 'upper_id' => null]],
+    'past the users stage' => ['backfill', ['created_collections' => 3, 'stage' => 3], ['created_collections' => 2, 'stage' => 2, 'last_id' => 0, 'upper_id' => null]],
+    'backfilling contacts' => ['backfill', ['created_collections' => 2, 'stage' => 0, 'last_id' => 4, 'upper_id' => 8], ['created_collections' => 2, 'stage' => 0, 'last_id' => 4, 'upper_id' => 8]],
+]);

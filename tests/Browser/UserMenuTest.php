@@ -15,6 +15,6 @@ it('opens the sidebar user menu without JavaScript errors', function () {
     $page->assertNoJavaScriptErrors()
         ->click($user->name)
         ->assertSee('Logout')
-        ->assertSee('My Profile')
+        ->assertDontSee('My Profile')
         ->assertNoJavaScriptErrors();
 });

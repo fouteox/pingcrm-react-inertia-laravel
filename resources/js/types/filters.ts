@@ -7,9 +7,3 @@ export type OrganizationsFilters = {
     search?: string;
     trashed?: 'with' | 'only';
 };
-
-export type UsersFilters = {
-    search?: string;
-    role?: 'user' | 'owner';
-    trashed?: 'with' | 'only';
-};

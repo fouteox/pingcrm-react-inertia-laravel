@@ -30,9 +30,7 @@ final class DatabaseSeeder extends Seeder
         DB::transaction(function (): void {
             if (config('scout.driver') === 'typesense') {
                 $account = Contact::withoutSyncingToSearch(
-                    fn () => Organization::withoutSyncingToSearch(
-                        fn () => User::withoutSyncingToSearch($this->seedDemo(...))
-                    )
+                    fn () => Organization::withoutSyncingToSearch($this->seedDemo(...))
                 );
                 app(SearchIndex::class)->rebuild($account->id);
             } else {
@@ -78,12 +76,9 @@ final class DatabaseSeeder extends Seeder
             'first_name' => 'John',
             'last_name' => 'Doe',
             'password' => $password,
-            'owner' => true,
             'email_verified_at' => now(),
             'deleted_at' => null,
         ])->save();
-
-        User::factory(5)->create(['account_id' => $account->id]);
 
         $organizations = Organization::factory(100)
             ->create(['account_id' => $account->id]);

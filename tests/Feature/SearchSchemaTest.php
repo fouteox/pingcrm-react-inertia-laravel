@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Account;
 use App\Models\Contact;
+use App\Models\Organization;
 use App\Services\SearchGenerations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -259,3 +260,26 @@ it('synchronizes a missing collection created concurrently by a worker or anothe
     expect($account->fresh()->indexed_revision)->toBe($candidate ? 0 : null)
         ->and($account->fresh()->search_revision)->toBe($candidate ? 0 : 1);
 })->with(['preparing candidate' => true, 'active recreation' => false]);
+
+it('prepares only the contact and organization collections and never reads a retired users collection', function () {
+    config()->set('scout.prefix', '');
+    $api = Mockery::mock(ApiCall::class);
+
+    foreach ([Contact::class => 'contacts', Organization::class => 'organizations'] as $model => $collection) {
+        $api->shouldReceive('get')->once()->with("/collections/{$collection}", [])
+            ->andReturn(config('scout.typesense.model-settings.'.$model.'.collection-schema'));
+    }
+
+    $api->shouldNotReceive('post', 'patch', 'delete');
+    $client = Mockery::mock(Client::class);
+    $client->shouldReceive('getCollections')->andReturn(new Collections($api));
+    app()->instance(Client::class, $client);
+
+    $this->artisan('search:sync-schema')
+        ->expectsOutput('Prepared [contacts].')
+        ->expectsOutput('Prepared [organizations].')
+        ->doesntExpectOutputToContain('users')
+        ->assertSuccessful();
+
+    expect(array_keys(config('scout.typesense.model-settings')))->toBe([Contact::class, Organization::class]);
+});

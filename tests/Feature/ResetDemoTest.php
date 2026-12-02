@@ -7,7 +7,6 @@ use App\Jobs\SearchIndexProjection;
 use App\Models\Account;
 use App\Models\Contact;
 use App\Models\Organization;
-use App\Models\User;
 use App\Services\SearchIndex;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Cache;
@@ -23,7 +22,7 @@ function useVersionedResetTransport(int $accountId, Closure $write, array $remai
     $api = Mockery::mock(ApiCall::class);
     $api->shouldReceive('post')->with(Mockery::type('string'), Mockery::type('array'), true, [])
         ->andReturnUsing(function (string $path, array $document) use ($accountId, $write, &$remainingIds): array {
-            expect($path)->toMatch('#^/collections/(contacts|organizations|users)/documents/$#')
+            expect($path)->toMatch('#^/collections/(contacts|organizations)/documents/$#')
                 ->and($document['account_id'])->toBe($accountId);
             $index = explode('/', $path)[2];
             $write($index, $document);
@@ -33,7 +32,7 @@ function useVersionedResetTransport(int $accountId, Closure $write, array $remai
         });
     $api->shouldReceive('get')->with(Mockery::type('string'), Mockery::type('array'))
         ->andReturnUsing(function (string $path, array $parameters) use ($accountId, &$remainingIds): array {
-            expect($path)->toMatch('#^/collections/(contacts|organizations|users)/documents/search$#');
+            expect($path)->toMatch('#^/collections/(contacts|organizations)/documents/search$#');
             expect($parameters)->toMatchArray([
                 'q' => '*',
                 'filter_by' => 'account_id:='.$accountId.' && search_deleted:!=true && (search_revision:<1 || search_revision:!=[0..'.PHP_INT_MAX.'])',
@@ -147,7 +146,6 @@ it('keeps soft-deleted documents and writes tombstones for obsolete IDs during a
 })->with([
     'contacts' => [Contact::class, 'contacts'],
     'organizations' => [Organization::class, 'organizations'],
-    'users' => [User::class, 'users'],
 ]);
 
 it('does not acknowledge a mutation that arrives while the full snapshot is being written', function () {
@@ -180,3 +178,33 @@ it('does not acknowledge a mutation that arrives while the full snapshot is bein
         ->and($written[1]['search_revision'])->toBe(2)
         ->and($search->assertReady($account->id))->toBe(2);
 });
+
+it('restarts a pending rebuild whose checkpoint predates the removal of the users index', function (int $legacyStage) {
+    $account = Account::factory()->create(['search_revision' => 1]);
+    $contact = Contact::factory()->for($account)->create();
+    DB::table('accounts')->where('id', $account->id)->update([
+        'search_rebuild_revision' => 1,
+        'search_projection_revision' => 1,
+        'search_projection_stage' => $legacyStage,
+        'search_projection_id' => 7,
+        'search_projection_upper_id' => 9,
+    ]);
+    $indexed = [];
+
+    useVersionedResetTransport($account->id, function (string $index, array $document) use (&$indexed): void {
+        $indexed[$index][] = $document['id'];
+    }, []);
+
+    (require database_path('migrations/2026_12_02_122258_reset_search_checkpoints_after_retiring_users_index.php'))->up();
+
+    $search = app(SearchIndex::class);
+
+    expect($search->project(new SearchIndexProjection($account->id, 1)))->toBeTrue()
+        ->and($indexed)->toBe(['contacts' => [(string) $contact->id]])
+        ->and($search->assertReady($account->id))->toBe(1)
+        ->and($account->fresh()->search_projection_revision)->toBeNull();
+})->with([
+    'indexing users' => [2],
+    'cleaning up organizations' => [4],
+    'cleaning up users' => [5],
+]);

@@ -21,11 +21,6 @@ export default function Create() {
         organization_id: '',
         email: '',
         phone: '',
-        address: '',
-        city: '',
-        region: '',
-        country: '',
-        postal_code: '',
     });
 
     function onSubmit(e: FormEvent<HTMLFormElement>) {

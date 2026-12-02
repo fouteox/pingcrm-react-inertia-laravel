@@ -46,13 +46,12 @@ export default function Index() {
                         <TableRow>
                             <TableHead>{t('Name')}</TableHead>
                             <TableHead>{t('Organization', { count: 1 })}</TableHead>
-                            <TableHead>{t('City')}</TableHead>
                             <TableHead>{t('Phone')}</TableHead>
                             <TableHead className="w-[50px]"></TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {data.map(({ id, name, city, phone, organization, deleted_at }) => (
+                        {data.map(({ id, name, phone, organization, deleted_at }) => (
                             <TableRow key={id}>
                                 <TableCell className="relative p-2">
                                     <div className="absolute inset-0 z-10">
@@ -87,16 +86,6 @@ export default function Index() {
                                             </span>
                                         </Link>
                                     </div>
-                                    <div className="relative z-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap">{city}</div>
-                                </TableCell>
-                                <TableCell className="relative p-2">
-                                    <div className="absolute inset-0 z-10">
-                                        <Link href={contacts.edit(id)} prefetch tabIndex={-1} className="block h-full w-full">
-                                            <span className="sr-only">
-                                                {t('Edit')} {name}
-                                            </span>
-                                        </Link>
-                                    </div>
                                     <div className="relative z-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap">{phone}</div>
                                 </TableCell>
                                 <TableCell className="w-px">
@@ -114,7 +103,7 @@ export default function Index() {
                         ))}
                         {data.length === 0 && (
                             <TableRow>
-                                <TableCell colSpan={5} className="h-24 text-center">
+                                <TableCell colSpan={4} className="h-24 text-center">
                                     {t('No contacts found.')}
                                 </TableCell>
                             </TableRow>

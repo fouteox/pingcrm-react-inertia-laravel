@@ -68,7 +68,6 @@ it('resets only the demo tenant without rebuilding the schema or identities', fu
         'first_name' => 'Changed',
         'last_name' => 'User',
         'password' => Hash::make('secret'),
-        'owner' => false,
     ]);
     $demoPassword = $demoUser->password;
     $obsoleteUser = User::factory()->create(['account_id' => $demoAccount->id]);
@@ -78,7 +77,6 @@ it('resets only the demo tenant without rebuilding the schema or identities', fu
         'organization_id' => $obsoleteOrganization->id,
     ]);
 
-    $highestUserId = User::max('id');
     $highestOrganizationId = Organization::max('id');
     $highestContactId = Contact::max('id');
 
@@ -109,13 +107,11 @@ it('resets only the demo tenant without rebuilding the schema or identities', fu
     expect($preservedDemoUser->account_id)->toBe($demoAccount->id)
         ->and($preservedDemoUser->first_name)->toBe('John')
         ->and($preservedDemoUser->last_name)->toBe('Doe')
-        ->and($preservedDemoUser->owner)->toBeTruthy()
         ->and($preservedDemoUser->password)->toBe($demoPassword)
         ->and(Hash::check('secret', $preservedDemoUser->password))->toBeTrue()
-        ->and(User::whereBelongsTo($demoAccount)->count())->toBe(6)
+        ->and(User::whereBelongsTo($demoAccount)->sole()->id)->toBe($demoUser->id)
         ->and(Organization::whereBelongsTo($demoAccount)->count())->toBe(100)
         ->and(Contact::whereBelongsTo($demoAccount)->count())->toBe(100)
-        ->and(User::whereBelongsTo($demoAccount)->whereKeyNot($demoUser->id)->min('id'))->toBeGreaterThan($highestUserId)
         ->and(Organization::whereBelongsTo($demoAccount)->min('id'))->toBeGreaterThan($highestOrganizationId)
         ->and(Contact::whereBelongsTo($demoAccount)->min('id'))->toBeGreaterThan($highestContactId)
         ->and(User::find($obsoleteUser->id))->toBeNull()
@@ -124,7 +120,7 @@ it('resets only the demo tenant without rebuilding the schema or identities', fu
         ->and(DB::table('jobs')->count())->toBe(0);
 });
 
-it('invalidates a removed user session without ever reusing its identity', function () {
+it('invalidates the session of a user removed by the reset', function () {
     config()->set([
         'app.key' => 'base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=',
         'broadcasting.connections.reverb.key' => 'testing-key',
@@ -134,7 +130,7 @@ it('invalidates a removed user session without ever reusing its identity', funct
     $account = Account::factory()->create([
         'demo_key' => DatabaseSeeder::DEMO_ACCOUNT_KEY,
     ]);
-    User::factory()->create([
+    $demoUser = User::factory()->create([
         'account_id' => $account->id,
         'email' => DatabaseSeeder::DEMO_USER_EMAIL,
     ]);
@@ -142,7 +138,6 @@ it('invalidates a removed user session without ever reusing its identity', funct
         'account_id' => $account->id,
         'password' => Hash::make('secret'),
     ]);
-    $highestUserId = User::max('id');
 
     $this->post(route('login.store'), [
         'email' => $removedUser->email,
@@ -157,10 +152,7 @@ it('invalidates a removed user session without ever reusing its identity', funct
     $this->assertGuest();
 
     expect(User::find($removedUser->id))->toBeNull()
-        ->and(User::whereBelongsTo($account)
-            ->where('email', '!=', DatabaseSeeder::DEMO_USER_EMAIL)
-            ->min('id'))
-        ->toBeGreaterThan($highestUserId);
+        ->and(User::whereBelongsTo($account)->sole()->id)->toBe($demoUser->id);
 });
 
 it('rolls the complete reset back before dispatching search work when seeding fails', function () {

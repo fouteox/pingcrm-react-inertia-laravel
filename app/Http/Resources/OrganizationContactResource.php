@@ -14,14 +14,13 @@ use Illuminate\Http\Resources\Json\JsonResource;
 final class OrganizationContactResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, city: string|null, phone: string|null, deleted_at: \Carbon\CarbonInterface|null}
+     * @return array{id: int, name: string, phone: string|null, deleted_at: \Carbon\CarbonInterface|null}
      */
     public function toArray(Request $request): array
     {
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'city' => $this->city,
             'phone' => $this->phone,
             'deleted_at' => $this->deleted_at,
         ];

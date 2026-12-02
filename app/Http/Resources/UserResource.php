@@ -26,9 +26,6 @@ final class UserResource extends JsonResource
             'last_name' => $this->last_name,
             'name' => $this->name,
             'email' => $this->email,
-            'owner' => $this->owner,
-            'deleted_at' => $this->deleted_at,
-            'can_delete' => ! $this->isProtectedDemoUser(),
         ];
     }
 }

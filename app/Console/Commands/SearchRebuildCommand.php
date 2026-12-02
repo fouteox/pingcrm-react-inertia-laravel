@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Config;
 use InvalidArgumentException;
 use Throwable;
 
-#[Signature('search:rebuild {account? : Repair this account in place; omitted to repair all accounts} {--prune= : Remove the three collections of a recorded retired generation} {--background : Recommended for global reindexing: prepare an independent generation while serving live search} {--sync : Wait until the account or background generation is ready} {--resume : Resume pending account repairs and skip ready accounts; requires --sync}')]
+#[Signature('search:rebuild {account? : Repair this account in place; omitted to repair all accounts} {--prune= : Remove the collections of a recorded retired generation} {--background : Recommended for global reindexing: prepare an independent generation while serving live search} {--sync : Wait until the account or background generation is ready} {--resume : Resume pending account repairs and skip ready accounts; requires --sync}')]
 #[Description('Reindex Typesense in the background or repair account projections in place')]
 final class SearchRebuildCommand extends Command
 {
