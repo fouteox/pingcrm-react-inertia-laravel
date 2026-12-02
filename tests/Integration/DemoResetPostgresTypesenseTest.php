@@ -39,7 +39,7 @@ beforeEach(function () {
 
     $typesense = new Client(config('scout.typesense.client-settings'));
 
-    foreach ([new User, new Organization, new Contact] as $model) {
+    foreach ([new Organization, new Contact] as $model) {
         try {
             $typesense->getCollections()->{$model->indexableAs()}->delete();
         } catch (ObjectNotFound) {
@@ -121,21 +121,14 @@ it('keeps typo tolerant search and tenant filtering through HTTP', function (str
     $contact = Contact::factory()->for($account)->for($organization)->create([
         'first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => null,
     ]);
-    $user = User::factory()->for($account)->create([
-        'first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'ada@example.test',
-    ]);
     $otherAccount = Account::factory()->create();
     $otherOrganization = Organization::factory()->for($otherAccount)->create(['name' => 'Analytical Engines']);
     Contact::factory()->for($otherAccount)->for($otherOrganization)->create([
         'first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => null,
     ]);
-    User::factory()->for($otherAccount)->create([
-        'first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'other-ada@example.test',
-    ]);
     $expected = match ($resource) {
         'contacts' => $contact,
         'organizations' => $organization,
-        'users' => $user,
     };
 
     app(SearchIndex::class)->rebuild($account->id);
@@ -149,7 +142,6 @@ it('keeps typo tolerant search and tenant filtering through HTTP', function (str
             ->where($resource.'.data.0.id', $expected->id));
 })->with([
     'contact typo' => ['contacts', 'Lovelcae'],
-    'user typo' => ['users', 'Lovelcae'],
     'organization typo' => ['organizations', 'Analyticl'],
     'related organization typo' => ['contacts', 'Analyticl'],
     'contact prefix' => ['contacts', 'Love'],
@@ -157,58 +149,50 @@ it('keeps typo tolerant search and tenant filtering through HTTP', function (str
 
 it('serves stale search and refreshes native pagination beyond twelve hundred results', function () {
     $account = Account::factory()->create();
-    $otherAccount = Account::factory()->create();
-    $actor = User::factory()->for($account)->create([
-        'first_name' => '0',
-        'last_name' => 'Member',
-        'email' => 'owner@example.test',
-        'owner' => true,
-    ]);
-    $members = User::withoutSyncingToSearch(fn () => User::factory(1220)->for($account)
+    $actor = User::factory()->for($account)->create();
+    $members = Contact::withoutSyncingToSearch(fn () => Contact::factory(1220)->for($account)
         ->sequence(fn (Sequence $sequence) => ['email' => 'member-'.$sequence->index.'@example.test'])
-        ->create(['first_name' => '0', 'last_name' => 'Member', 'owner' => false]));
+        ->create(['first_name' => '0', 'last_name' => 'Member']));
     $search = app(SearchIndex::class);
     $this->artisan('search:rebuild', ['account' => $account->id, '--sync' => true])->assertSuccessful();
     config()->set('search.synchronous', false);
     $search->mutate($account->id, fn () => tap($members[0])->forceDelete());
     $search->mutate($account->id, fn () => tap($members[1])->delete());
-    $search->mutate($account->id, fn () => tap($members[2])->update(['owner' => true]));
 
     $typesense = new Client(config('scout.typesense.client-settings'));
-    $indexed = $typesense->getCollections()->{$actor->indexableAs()}->getDocuments()->search([
+    $indexed = $typesense->getCollections()->{(new Contact)->indexableAs()}->getDocuments()->search([
         'q' => '0',
-        'query_by' => 'first_name,last_name,email',
-        'filter_by' => 'account_id:='.$account->id.' && owner:=false && __soft_deleted:=0',
+        'query_by' => 'first_name,last_name,email,organization_name',
+        'filter_by' => 'account_id:='.$account->id.' && __soft_deleted:=0',
         'sort_by' => 'last_name:asc,first_name:asc',
         'page' => 82,
         'per_page' => 15,
     ]);
     expect($indexed['found'])->toBe(1220);
     $stalePageIds = collect($indexed['hits'])->pluck('document.id')->map(fn (string $id): int => (int) $id)
-        ->diff($members->take(3)->modelKeys())->values()->all();
+        ->diff($members->take(2)->modelKeys())->values()->all();
 
-    $this->actingAs($actor)->get('/users?search=0&role=user&page=82')->assertOk()
+    $this->actingAs($actor)->get('/contacts?search=0&page=82')->assertOk()
         ->assertInertia(fn (Assert $assert) => $assert
-            ->where('users.meta.total', 1220)
-            ->where('users.meta.current_page', 82)
-            ->where('users.data', function ($data) use ($stalePageIds): bool {
+            ->where('contacts.meta.total', 1220)
+            ->where('contacts.meta.current_page', 82)
+            ->where('contacts.data', function ($data) use ($stalePageIds): bool {
                 expect(collect($data)->pluck('id')->all())->toBe($stalePageIds);
 
                 return true;
             }));
     $this->artisan('queue:work', ['connection' => 'search-index', '--queue' => 'search-index', '--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
 
-    $eligibleIds = $members->slice(3)->modelKeys();
-    $this->actingAs($actor)->get('/users?search=0&role=user&page=82')
+    $eligibleIds = $members->slice(2)->modelKeys();
+    $this->actingAs($actor)->get('/contacts?search=0&page=82')
         ->assertOk()
         ->assertInertia(fn (Assert $assert) => $assert
             ->where('filters.search', '0')
-            ->where('filters.role', 'user')
-            ->where('users.meta.total', 1217)
-            ->where('users.meta.current_page', 82)
-            ->where('users.meta.last_page', 82)
-            ->has('users.data', 2)
-            ->where('users.data', fn ($data): bool => collect($data)->pluck('id')->diff($eligibleIds)->isEmpty()));
+            ->where('contacts.meta.total', 1218)
+            ->where('contacts.meta.current_page', 82)
+            ->where('contacts.meta.last_page', 82)
+            ->has('contacts.data', 3)
+            ->where('contacts.data', fn ($data): bool => collect($data)->pluck('id')->diff($eligibleIds)->isEmpty()));
 });
 
 it('resets atomically on PostgreSQL and converges Typesense 30.2', function () {
@@ -251,21 +235,18 @@ it('resets atomically on PostgreSQL and converges Typesense 30.2', function () {
         ->and(User::find($obsoleteUser->id))->toBeNull()
         ->and(Organization::find($obsoleteOrganization->id))->toBeNull()
         ->and(Contact::find($obsoleteContact->id))->toBeNull()
-        ->and(User::whereBelongsTo($demoAccount)->count())->toBe(6)
+        ->and(User::whereBelongsTo($demoAccount)->sole()->id)->toBe($demoUser->id)
         ->and(Organization::whereBelongsTo($demoAccount)->count())->toBe(100)
         ->and(Contact::whereBelongsTo($demoAccount)->count())->toBe(100);
 
     expect(fn () => app(SearchIndex::class)->assertReady($demoAccount->id))->toThrow(App\Exceptions\SearchIndexUnavailable::class);
     $this->artisan('queue:work', ['connection' => 'search-index', '--queue' => 'search-index', '--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
 
-    assertTypesenseTenantCount($typesense, new User, $demoAccount->id, 6);
     assertTypesenseTenantCount($typesense, new Organization, $demoAccount->id, 100);
     assertTypesenseTenantCount($typesense, new Contact, $demoAccount->id, 100);
-    assertTypesenseTenantCount($typesense, new User, $otherAccount->id, 1);
     assertTypesenseTenantCount($typesense, new Organization, $otherAccount->id, 1);
     assertTypesenseTenantCount($typesense, new Contact, $otherAccount->id, 1);
 
-    assertTypesenseDocumentTombstone($typesense, new User, $obsoleteUser->id);
     assertTypesenseDocumentTombstone($typesense, new Organization, $obsoleteOrganization->id);
     assertTypesenseDocumentTombstone($typesense, new Contact, $obsoleteContact->id);
 
@@ -410,20 +391,21 @@ function waitForPostgresLock(string $table, string $mode, bool $granted): bool
 
 it('bootstraps existing data synchronously and reports readiness only after indexing', function () {
     $account = Account::factory()->create();
-    $user = User::withoutSyncingToSearch(fn () => User::factory()->for($account)->create(['last_name' => 'Lovelace']));
+    $actor = User::factory()->for($account)->create();
+    $contact = Contact::withoutSyncingToSearch(fn () => Contact::factory()->for($account)->create(['last_name' => 'Lovelace']));
     DB::table('accounts')->where('id', $account->id)->update(['indexed_revision' => null]);
 
-    $this->actingAs($user)->get('/users?search=Lovelcae')->assertOk()
-        ->assertInertia(fn (Assert $assert) => $assert->where('users.meta.total', 0)->has('users.data', 0));
+    $this->actingAs($actor)->get('/contacts?search=Lovelcae')->assertOk()
+        ->assertInertia(fn (Assert $assert) => $assert->where('contacts.meta.total', 0)->has('contacts.data', 0));
     $this->artisan('search:rebuild', ['--sync' => true])->assertSuccessful();
-    $this->actingAs($user)->get('/users?search=Lovelcae')->assertOk()
-        ->assertInertia(fn (Assert $assert) => $assert->where('users.meta.total', 1)->where('users.data.0.id', $user->id));
+    $this->actingAs($actor)->get('/contacts?search=Lovelcae')->assertOk()
+        ->assertInertia(fn (Assert $assert) => $assert->where('contacts.meta.total', 1)->where('contacts.data.0.id', $contact->id));
     expect(app(SearchIndex::class)->assertReady($account->id))->toBe(1);
 });
 
 it('fails synchronous bootstrap without losing the durable retry when Typesense rejects indexing', function () {
     $account = Account::factory()->create();
-    User::withoutSyncingToSearch(fn () => User::factory()->for($account)->create());
+    Contact::withoutSyncingToSearch(fn () => Contact::factory()->for($account)->create());
     config()->set('scout.typesense.client-settings.api_key', 'invalid-bootstrap-test-key');
     Exceptions::fake();
 

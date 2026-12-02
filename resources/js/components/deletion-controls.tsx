@@ -16,21 +16,16 @@ import { Button } from '@/components/ui/button';
 import type { RouteDefinition } from '@/wayfinder';
 
 interface DeletionControlsProps {
-    resourceType: 'contact' | 'organization' | 'user';
+    resourceType: 'contact' | 'organization';
     isDeleted: boolean;
-    canDelete?: boolean;
     deleteAction: RouteDefinition<'delete'>;
     restoreAction: RouteDefinition<'put'>;
 }
 
-export function DeletionControls({ resourceType, isDeleted, canDelete = true, deleteAction, restoreAction }: DeletionControlsProps) {
+export function DeletionControls({ resourceType, isDeleted, deleteAction, restoreAction }: DeletionControlsProps) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const form = useForm({});
-
-    if (!canDelete) {
-        return null;
-    }
 
     const resourceName = resourceType.charAt(0).toUpperCase() + resourceType.slice(1);
 

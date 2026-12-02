@@ -11,7 +11,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { RouteDefinition } from '@/wayfinder';
 
 interface Values {
-    role: string;
     search: string;
     trashed: string;
 }
@@ -19,7 +18,7 @@ interface Values {
 const ANY_VALUE = 'any';
 
 function pickBy(object: Values): Partial<Values> {
-    const keys: Array<keyof Values> = ['role', 'search', 'trashed'];
+    const keys: Array<keyof Values> = ['search', 'trashed'];
     return keys.reduce<Partial<Values>>((acc, key) => {
         const value = object[key];
         if (value !== '' && (key === 'search' || value !== ANY_VALUE)) {
@@ -31,31 +30,20 @@ function pickBy(object: Values): Partial<Values> {
 
 type SearchFilterPageProps = {
     filters: {
-        role?: string;
         search?: string;
         trashed?: string;
     };
 };
 
-export default function SearchFilter({ action, showRole = false }: { action: RouteDefinition<'get'>; showRole?: boolean }) {
+export default function SearchFilter({ action }: { action: RouteDefinition<'get'> }) {
     const { t } = useTranslation();
     const { filters } = usePage<SearchFilterPageProps>().props;
     const [open, setOpen] = React.useState(false);
 
     const [values, setValues] = React.useState<Values>({
-        role: filters.role || ANY_VALUE,
         search: filters.search || '',
         trashed: filters.trashed || ANY_VALUE,
     });
-
-    const roleItems = React.useMemo(
-        () => [
-            { value: ANY_VALUE, label: t('Any') },
-            { value: 'user', label: t('User') },
-            { value: 'owner', label: t('Owner') },
-        ],
-        [t],
-    );
 
     const trashedItems = React.useMemo(
         () => [
@@ -90,23 +78,6 @@ export default function SearchFilter({ action, showRole = false }: { action: Rou
                 </PopoverTrigger>
                 <PopoverContent className="w-auto min-w-72" align="start">
                     <div className="grid gap-4">
-                        {showRole && (
-                            <div className="grid gap-2">
-                                <Label htmlFor="role">{t('Role')}</Label>
-                                <Select items={roleItems} value={values.role} onValueChange={(value) => handleChange('role', value ?? '')}>
-                                    <SelectTrigger id="role" className="w-full">
-                                        <SelectValue placeholder={t('Select role')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {roleItems.map(({ value, label }) => (
-                                            <SelectItem key={value} value={value}>
-                                                {label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        )}
                         <div className="grid gap-2">
                             <Label htmlFor="trashed">{t('Trashed')}</Label>
                             <Select items={trashedItems} value={values.trashed} onValueChange={(value) => handleChange('trashed', value ?? '')}>

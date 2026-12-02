@@ -38,7 +38,7 @@ beforeEach(function () {
     app(EngineManager::class)->forgetEngines();
     Artisan::call('migrate:fresh', ['--force' => true]);
 
-    foreach ([new User, new Organization, new Contact] as $model) {
+    foreach ([new Organization, new Contact] as $model) {
         try {
             app(Client::class)->getCollections()->{$model->indexableAs()}->delete();
         } catch (ObjectNotFound) {
@@ -79,8 +79,8 @@ function interceptSnapshotSearch(Closure $barrier, bool $afterResponse = true): 
 it('returns 503 on a real transport failure without holding a SQL write lock', function () {
     $account = Account::factory()->create();
     $search = app(SearchIndex::class);
-    $actor = $search->mutate($account->id, fn () => User::factory()->for($account)->create(['first_name' => 'Administrator', 'owner' => true]));
-    $search->mutate($account->id, fn () => User::factory()->for($account)->create(['first_name' => 'Ada', 'owner' => false]));
+    $actor = User::factory()->for($account)->create();
+    $search->mutate($account->id, fn () => Contact::factory()->for($account)->create(['first_name' => 'Ada']));
     $writer = DB::build(config('database.connections.pgsql'));
     $socket = stream_socket_server('tcp://127.0.0.1:0', $errorCode, $errorMessage, STREAM_SERVER_BIND);
     expect($socket)->not->toBeFalse();
@@ -99,11 +99,11 @@ it('returns 503 on a real transport failure without holding a SQL write lock', f
     }, afterResponse: false);
 
     try {
-        $this->actingAs($actor)->get('/users?search=Ada&role=user')->assertServiceUnavailable();
+        $this->actingAs($actor)->get('/contacts?search=Ada')->assertServiceUnavailable();
 
         expect($lockAcquired)->toBeTrue()
             ->and(DB::transactionLevel())->toBe(0)
-            ->and($search->assertReady($account->id))->toBe(2);
+            ->and($search->assertReady($account->id))->toBe(1);
     } finally {
         fclose($socket);
         $writer->disconnect();
@@ -113,14 +113,12 @@ it('returns 503 on a real transport failure without holding a SQL write lock', f
 it('serves an HTTP search when its account revision changes during the engine response', function (bool $changeMatch, bool $acknowledged) {
     $account = Account::factory()->create();
     $search = app(SearchIndex::class);
-    $actor = $search->mutate($account->id, fn () => User::factory()->for($account)->create([
-        'first_name' => 'Administrator', 'last_name' => 'Viewer', 'email' => 'viewer@snapshot.test', 'owner' => true,
+    $actor = User::factory()->for($account)->create();
+    $match = $search->mutate($account->id, fn () => Contact::factory()->for($account)->create([
+        'first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'match@snapshot.test',
     ]));
-    $match = $search->mutate($account->id, fn () => User::factory()->for($account)->create([
-        'first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'match@snapshot.test', 'owner' => false,
-    ]));
-    $outside = $search->mutate($account->id, fn () => User::factory()->for($account)->create([
-        'first_name' => 'Grace', 'last_name' => 'Hopper', 'email' => 'outside@snapshot.test', 'owner' => false,
+    $outside = $search->mutate($account->id, fn () => Contact::factory()->for($account)->create([
+        'first_name' => 'Grace', 'last_name' => 'Hopper', 'email' => 'outside@snapshot.test',
     ]));
     $revision = $search->assertReady($account->id);
     $writer = DB::build(config('database.connections.pgsql'));
@@ -128,7 +126,7 @@ it('serves an HTTP search when its account revision changes during the engine re
     interceptSnapshotSearch(function () use ($writer, $account, $changedId, $revision, $acknowledged): void {
         $writer->transaction(function () use ($writer, $account, $changedId, $revision, $acknowledged): void {
             $writer->table('accounts')->where('id', $account->id)->lock('for update nowait')->firstOrFail();
-            $writer->table('users')->where('id', $changedId)->update(['last_name' => 'Concurrent']);
+            $writer->table('contacts')->where('id', $changedId)->update(['last_name' => 'Concurrent']);
             $writer->table('accounts')->where('id', $account->id)->update([
                 'search_revision' => $revision + 1,
                 'indexed_revision' => $acknowledged ? $revision + 1 : $revision,
@@ -137,13 +135,13 @@ it('serves an HTTP search when its account revision changes during the engine re
     });
 
     try {
-        $this->actingAs($actor)->get('/users?search=Ada&role=user')->assertOk()
+        $this->actingAs($actor)->get('/contacts?search=Ada')->assertOk()
             ->assertInertia(fn (Assert $assert) => $assert
-                ->where('users.meta.total', 1)
-                ->where('users.data.0.id', $match->id)
-                ->where('users.data.0.name', 'Ada '.($changeMatch ? 'Concurrent' : $match->last_name)));
+                ->where('contacts.meta.total', 1)
+                ->where('contacts.data.0.id', $match->id)
+                ->where('contacts.data.0.name', 'Ada '.($changeMatch ? 'Concurrent' : $match->last_name)));
 
-        expect(User::findOrFail($changedId)->last_name)->toBe('Concurrent')
+        expect(Contact::findOrFail($changedId)->last_name)->toBe('Concurrent')
             ->and($search->readState($account->id)['revision'])->toBe($revision + 1)
             ->and(DB::transactionLevel())->toBe(0);
     } finally {
@@ -158,35 +156,33 @@ it('serves an HTTP search when its account revision changes during the engine re
 it('reads the committed revision while another connection holds an uncommitted mutation', function () {
     $account = Account::factory()->create();
     $search = app(SearchIndex::class);
-    $actor = $search->mutate($account->id, fn () => User::factory()->for($account)->create([
-        'first_name' => 'Administrator', 'last_name' => 'Viewer', 'email' => 'viewer@snapshot.test', 'owner' => true,
-    ]));
-    $match = $search->mutate($account->id, fn () => User::factory()->for($account)->create([
-        'first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'match@snapshot.test', 'owner' => false,
+    $actor = User::factory()->for($account)->create();
+    $match = $search->mutate($account->id, fn () => Contact::factory()->for($account)->create([
+        'first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'match@snapshot.test',
     ]));
     $revision = $search->assertReady($account->id);
     $writer = DB::build(config('database.connections.pgsql'));
     $writer->beginTransaction();
     $writer->table('accounts')->where('id', $account->id)->update(['search_revision' => $revision + 1]);
-    $writer->table('users')->where('id', $match->id)->update(['last_name' => 'Uncommitted']);
+    $writer->table('contacts')->where('id', $match->id)->update(['last_name' => 'Uncommitted']);
 
     try {
         DB::transaction(function () use ($actor, $match): void {
             DB::statement('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
             DB::statement("SET LOCAL statement_timeout = '500ms'");
-            $this->actingAs($actor)->get('/users?search=Ada&role=user')
+            $this->actingAs($actor)->get('/contacts?search=Ada')
                 ->assertOk()
                 ->assertInertia(fn (Assert $assert) => $assert
-                    ->where('users.meta.total', 1)
-                    ->where('users.data.0.id', $match->id)
-                    ->where('users.data.0.name', 'Ada Lovelace'));
+                    ->where('contacts.meta.total', 1)
+                    ->where('contacts.data.0.id', $match->id)
+                    ->where('contacts.data.0.name', 'Ada Lovelace'));
         });
         $writer->commit();
-        $this->get('/users?search=Ada&role=user')->assertOk()
+        $this->get('/contacts?search=Ada')->assertOk()
             ->assertInertia(fn (Assert $assert) => $assert
-                ->where('users.meta.total', 1)
-                ->where('users.data.0.id', $match->id)
-                ->where('users.data.0.name', 'Ada Uncommitted'));
+                ->where('contacts.meta.total', 1)
+                ->where('contacts.data.0.id', $match->id)
+                ->where('contacts.data.0.name', 'Ada Uncommitted'));
 
         expect($search->readState($account->id))->toBe(['revision' => $revision + 1, 'indexedRevision' => $revision, 'rebuildRevision' => 0]);
     } finally {
@@ -200,11 +196,11 @@ it('reads the committed revision while another connection holds an uncommitted m
 it('does not let an in-flight rebuild acknowledge a collection recreated after its writes', function () {
     $account = Account::factory()->create();
     $search = app(SearchIndex::class);
-    $user = $search->mutate($account->id, fn () => User::factory()->for($account)->create(['first_name' => 'Ada']));
+    $contact = $search->mutate($account->id, fn () => Contact::factory()->for($account)->create(['first_name' => 'Ada']));
     config()->set('search.synchronous', false);
     $search->rebuild($account->id);
     $revision = $search->readState($account->id)['revision'];
-    $collection = app(Client::class)->getCollections()->{$user->indexableAs()};
+    $collection = app(Client::class)->getCollections()->{$contact->indexableAs()};
     $schemaRecreated = false;
     DB::connection()->beforeExecuting(function (string $query) use ($collection, &$schemaRecreated): void {
         if ($schemaRecreated || ! str_starts_with($query, 'update "accounts" set "indexed_revision"')) {
@@ -220,7 +216,7 @@ it('does not let an in-flight rebuild acknowledge a collection recreated after i
 
     expect($schemaRecreated)->toBeTrue()
         ->and($collection->getDocuments()->search(['q' => '*', 'query_by' => 'first_name'])['found'])->toBe(0)
-        ->and(User::where('account_id', $account->id)->count())->toBe(1);
+        ->and(Contact::where('account_id', $account->id)->count())->toBe(1);
     expect(fn () => $search->assertReady($account->id))->toThrow(App\Exceptions\SearchIndexUnavailable::class);
     expect($search->readState($account->id)['revision'])->toBeGreaterThan($revision);
 });

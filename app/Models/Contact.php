@@ -24,11 +24,6 @@ use Laravel\Scout\Searchable;
     'last_name',
     'email',
     'phone',
-    'address',
-    'city',
-    'region',
-    'country',
-    'postal_code',
     'is_favorite',
 ])]
 final class Contact extends Model

@@ -7,7 +7,6 @@ use App\Jobs\SearchIndexProjection;
 use App\Models\Account;
 use App\Models\Contact;
 use App\Models\Organization;
-use App\Models\User;
 use App\Services\SearchIndex;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Cache;
@@ -23,7 +22,7 @@ function useVersionedResetTransport(int $accountId, Closure $write, array $remai
     $api = Mockery::mock(ApiCall::class);
     $api->shouldReceive('post')->with(Mockery::type('string'), Mockery::type('array'), true, [])
         ->andReturnUsing(function (string $path, array $document) use ($accountId, $write, &$remainingIds): array {
-            expect($path)->toMatch('#^/collections/(contacts|organizations|users)/documents/$#')
+            expect($path)->toMatch('#^/collections/(contacts|organizations)/documents/$#')
                 ->and($document['account_id'])->toBe($accountId);
             $index = explode('/', $path)[2];
             $write($index, $document);
@@ -33,7 +32,7 @@ function useVersionedResetTransport(int $accountId, Closure $write, array $remai
         });
     $api->shouldReceive('get')->with(Mockery::type('string'), Mockery::type('array'))
         ->andReturnUsing(function (string $path, array $parameters) use ($accountId, &$remainingIds): array {
-            expect($path)->toMatch('#^/collections/(contacts|organizations|users)/documents/search$#');
+            expect($path)->toMatch('#^/collections/(contacts|organizations)/documents/search$#');
             expect($parameters)->toMatchArray([
                 'q' => '*',
                 'filter_by' => 'account_id:='.$accountId.' && search_deleted:!=true && (search_revision:<1 || search_revision:!=[0..'.PHP_INT_MAX.'])',
@@ -147,7 +146,6 @@ it('keeps soft-deleted documents and writes tombstones for obsolete IDs during a
 })->with([
     'contacts' => [Contact::class, 'contacts'],
     'organizations' => [Organization::class, 'organizations'],
-    'users' => [User::class, 'users'],
 ]);
 
 it('does not acknowledge a mutation that arrives while the full snapshot is being written', function () {

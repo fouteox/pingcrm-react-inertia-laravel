@@ -18,7 +18,7 @@ use Psr\Http\Message\RequestInterface;
 use Typesense\Client;
 
 it('serves search without running or enqueuing projection work during the read', function (string $modelClass, string $resource) {
-    $actor = User::factory()->create(['owner' => true]);
+    $actor = User::factory()->create();
     $field = $modelClass === Organization::class ? 'name' : 'last_name';
     $model = $modelClass::factory()->for($actor->account)->create([$field => 'Before']);
     config()->set(['scout.driver' => 'typesense', 'scout.prefix' => '', 'search.synchronous' => false]);
@@ -60,5 +60,4 @@ it('serves search without running or enqueuing projection work during the read',
 })->with([
     'contacts' => [Contact::class, 'contacts'],
     'organizations' => [Organization::class, 'organizations'],
-    'users' => [User::class, 'users'],
 ]);

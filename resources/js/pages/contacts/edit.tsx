@@ -25,11 +25,6 @@ export default function Edit() {
         organization_id: contact.organization_id ? contact.organization_id.toString() : '',
         email: contact.email || '',
         phone: contact.phone || '',
-        address: contact.address || '',
-        city: contact.city || '',
-        region: contact.region || '',
-        country: contact.country || '',
-        postal_code: contact.postal_code || '',
     });
 
     function onSubmit(e: FormEvent<HTMLFormElement>) {

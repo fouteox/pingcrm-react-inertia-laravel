@@ -222,26 +222,6 @@ return [
                     'query_by' => 'name',
                 ],
             ],
-            App\Models\User::class => [
-                'collection-schema' => [
-                    'fields' => [
-                        ['name' => 'id', 'type' => 'string'],
-                        ['name' => 'account_id', 'type' => 'int32'],
-                        ['name' => 'first_name', 'type' => 'string', 'sort' => true],
-                        ['name' => 'last_name', 'type' => 'string', 'sort' => true],
-                        ['name' => 'email', 'type' => 'string'],
-                        ['name' => 'owner', 'type' => 'bool'],
-                        ['name' => 'created_at', 'type' => 'int64'],
-                        ['name' => '__soft_deleted', 'type' => 'int32', 'optional' => true],
-                        ['name' => 'search_revision', 'type' => 'int64', 'optional' => true],
-                        ['name' => 'search_deleted', 'type' => 'bool', 'optional' => true],
-                    ],
-                    'default_sorting_field' => 'created_at',
-                ],
-                'search-parameters' => [
-                    'query_by' => 'first_name,last_name,email',
-                ],
-            ],
         ],
         'import_action' => env('TYPESENSE_IMPORT_ACTION', 'upsert'),
     ],

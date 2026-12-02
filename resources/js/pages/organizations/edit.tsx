@@ -27,11 +27,6 @@ export default function Edit() {
         name: organization.name || '',
         email: organization.email || '',
         phone: organization.phone || '',
-        address: organization.address || '',
-        city: organization.city || '',
-        region: organization.region || '',
-        country: organization.country || '',
-        postal_code: organization.postal_code || '',
     });
 
     function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -85,12 +80,11 @@ export default function Edit() {
                 <TableHeader>
                     <TableRow>
                         <TableHead>{t('Name')}</TableHead>
-                        <TableHead>{t('City')}</TableHead>
                         <TableHead colSpan={2}>{t('Phone')}</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {organization.contacts.map(({ id, name, phone, city, deleted_at }) => {
+                    {organization.contacts.map(({ id, name, phone, deleted_at }) => {
                         return (
                             <TableRow key={id}>
                                 <TableCell className="relative p-2">
@@ -105,16 +99,6 @@ export default function Edit() {
                                         {name}
                                         {deleted_at && <Trash className="ml-2 size-3 shrink-0 text-muted-foreground" />}
                                     </div>
-                                </TableCell>
-                                <TableCell className="relative p-2">
-                                    <div className="absolute inset-0 z-10">
-                                        <Link href={contacts.edit(id)} prefetch tabIndex={-1} className="block h-full w-full">
-                                            <span className="sr-only">
-                                                {t('Edit')} {name}
-                                            </span>
-                                        </Link>
-                                    </div>
-                                    <div className="relative z-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap">{city}</div>
                                 </TableCell>
                                 <TableCell className="relative p-2">
                                     <div className="absolute inset-0 z-10">
@@ -142,7 +126,7 @@ export default function Edit() {
                     })}
                     {organization.contacts.length === 0 && (
                         <TableRow>
-                            <TableCell colSpan={4} className="h-24 text-center">
+                            <TableCell colSpan={3} className="h-24 text-center">
                                 {t('No contacts found.')}
                             </TableCell>
                         </TableRow>

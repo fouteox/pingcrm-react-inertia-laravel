@@ -15,7 +15,6 @@ beforeEach(function () {
         'first_name' => 'John',
         'last_name' => 'Doe',
         'email' => 'johndoe@example.com',
-        'owner' => true,
     ]);
 
     $organization = Organization::factory()->for($account)->create([
@@ -29,11 +28,6 @@ beforeEach(function () {
             'last_name' => 'Abbott',
             'email' => 'martin.abbott@example.com',
             'phone' => '555-111-2222',
-            'address' => '330 Glenda Shore',
-            'city' => 'Murphyland',
-            'region' => 'Tennessee',
-            'country' => 'US',
-            'postal_code' => '57851',
         ],
         [
             'organization_id' => $organization->id,
@@ -41,11 +35,6 @@ beforeEach(function () {
             'last_name' => 'Kub',
             'email' => 'lynn.kub@example.com',
             'phone' => '555-333-4444',
-            'address' => '199 Connelly Turnpike',
-            'city' => 'Woodstock',
-            'region' => 'Colorado',
-            'country' => 'US',
-            'postal_code' => '11623',
         ],
     ]));
 });
@@ -60,7 +49,6 @@ it('lists the account contacts ordered by name', function () {
                 ->has('id')
                 ->where('name', 'Martin Abbott')
                 ->where('phone', '555-111-2222')
-                ->where('city', 'Murphyland')
                 ->where('deleted_at', null)
                 ->has('organization', fn (Assert $assert) => $assert
                     ->where('name', 'Example Organization Inc.')
@@ -70,7 +58,6 @@ it('lists the account contacts ordered by name', function () {
             ->has('contacts.data.1', fn (Assert $assert) => $assert
                 ->where('name', 'Lynn Kub')
                 ->where('phone', '555-333-4444')
-                ->where('city', 'Woodstock')
                 ->where('deleted_at', null)
                 ->etc()
             )
@@ -129,7 +116,7 @@ it('rejects array values for contact text fields', function (string $field) {
         ->assertInvalid([$field]);
 
     $this->assertDatabaseCount('contacts', 2);
-})->with(['first_name', 'last_name', 'email', 'phone', 'address', 'city', 'region', 'country', 'postal_code']);
+})->with(['first_name', 'last_name', 'email', 'phone']);
 
 it('rejects an organization from another account on create and update', function (string $method) {
     $foreignOrganization = Organization::factory()->create();

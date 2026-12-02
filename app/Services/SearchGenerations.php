@@ -9,7 +9,6 @@ use App\Jobs\RebuildSearchGeneration;
 use App\Models\Account;
 use App\Models\Contact;
 use App\Models\Organization;
-use App\Models\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
@@ -30,12 +29,12 @@ use Typesense\Exceptions\ObjectNotFound;
  */
 final class SearchGenerations
 {
-    /** @var list<class-string<Contact|Organization|User>> */
-    private const array MODELS = [Contact::class, Organization::class, User::class];
+    /** @var list<class-string<Contact|Organization>> */
+    private const array MODELS = [Contact::class, Organization::class];
 
     public function __construct(private readonly Client $client, private readonly VersionedSearchDocuments $documents) {}
 
-    public static function collection(Contact|Organization|User $model, ?string $generation): string
+    public static function collection(Contact|Organization $model, ?string $generation): string
     {
         return $model->indexableAs().($generation === null ? '' : '__'.$generation);
     }
@@ -105,7 +104,7 @@ final class SearchGenerations
 
     /**
      * @param  array{active: ?string, building: ?string}  $targets
-     * @param  list<Contact|Organization|User>  $models
+     * @param  list<Contact|Organization>  $models
      */
     public function recordChanges(array $targets, array $models, int $accountId, int $revision): void
     {
@@ -285,7 +284,7 @@ final class SearchGenerations
             ->where('created_collections', $position)->update(['created_collections' => $position + 1]);
     }
 
-    /** @return array{account: int, revision: int, stage: int, lastId: int, models: list<Contact|Organization|User>}|null */
+    /** @return array{account: int, revision: int, stage: int, lastId: int, models: list<Contact|Organization>}|null */
     private function snapshot(string $generation, int $limit): ?array
     {
         $manifest = $this->manifest()->lockForUpdate()->firstOrFail();
@@ -380,7 +379,7 @@ final class SearchGenerations
         });
     }
 
-    /** @param array{account: int, revision: int, stage: int, lastId: int, models: list<Contact|Organization|User>} $snapshot */
+    /** @param array{account: int, revision: int, stage: int, lastId: int, models: list<Contact|Organization>} $snapshot */
     private function progress(string $generation, array $snapshot): Builder
     {
         return $this->manifest()->where('building_generation', $generation)->where('phase', 'backfill')

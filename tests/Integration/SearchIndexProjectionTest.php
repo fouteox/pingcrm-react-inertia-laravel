@@ -7,15 +7,12 @@ use App\Jobs\SearchIndexProjection;
 use App\Models\Account;
 use App\Models\Contact;
 use App\Models\Organization;
-use App\Models\User;
 use App\Services\SearchIndex;
 use App\Services\VersionedSearchDocuments;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
-use Illuminate\Support\Facades\Hash;
 use Laravel\Scout\EngineManager;
 use Typesense\Client;
 use Typesense\Exceptions\ObjectNotFound;
@@ -39,7 +36,7 @@ beforeEach(function () {
     app(EngineManager::class)->forgetEngines();
     Artisan::call('migrate:fresh', ['--force' => true]);
 
-    foreach ([new User, new Organization, new Contact] as $model) {
+    foreach ([new Organization, new Contact] as $model) {
         try {
             app(Client::class)->getCollections()->{$model->indexableAs()}->delete();
         } catch (ObjectNotFound) {
@@ -138,25 +135,6 @@ it('refuses search and mutation acknowledgement when an indexed collection disap
     Exceptions::assertReported(ObjectNotFound::class);
 });
 
-it('does not replace versioned documents when authentication updates private credentials', function (string $operation) {
-    $account = Account::factory()->create();
-    $index = app(SearchIndex::class);
-    $user = $index->mutate($account->id, fn () => User::factory()->for($account)->create());
-    $document = indexedSearchProjection($user);
-    $revision = $index->assertReady($account->id);
-
-    if ($operation === 'remember token') {
-        Auth::getProvider()->updateRememberToken($user->fresh(), 'replacement-test-token');
-        expect($user->fresh()->remember_token)->toBe('replacement-test-token');
-    } else {
-        Auth::getProvider()->rehashPasswordIfRequired($user->fresh(), ['password' => 'replacement-test-password'], force: true);
-        expect(Hash::check('replacement-test-password', $user->fresh()->password))->toBeTrue();
-    }
-
-    expect(indexedSearchProjection($user))->toEqual($document)
-        ->and($index->assertReady($account->id))->toBe($revision);
-})->with(['remember token', 'password rehash']);
-
 it('projects the complete model lifecycle before declaring search ready', function (string $modelClass, string $nameField) {
     $account = Account::factory()->create();
     $index = app(SearchIndex::class);
@@ -189,7 +167,6 @@ it('projects the complete model lifecycle before declaring search ready', functi
 })->with([
     'contact' => [Contact::class, 'first_name'],
     'organization' => [Organization::class, 'name'],
-    'user' => [User::class, 'first_name'],
 ]);
 
 it('projects organization changes into active and trashed contact documents', function (string $change, string $expectedName) {

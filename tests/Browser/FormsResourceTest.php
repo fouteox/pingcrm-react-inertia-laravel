@@ -7,7 +7,7 @@ use App\Models\Organization;
 use App\Models\User;
 
 it('creates contacts and organizations without an optional email', function (string $resource, array $fields) {
-    $user = User::factory()->create(['owner' => true]);
+    $user = User::factory()->create();
     $this->actingAs($user);
 
     $page = visit('/'.$resource.'/create');
@@ -27,17 +27,17 @@ it('creates contacts and organizations without an optional email', function (str
 ]);
 
 it('updates existing records without an email and reports success on their own form', function (string $model, string $resource) {
-    $user = User::factory()->create(['owner' => true]);
+    $user = User::factory()->create();
     $record = $model::factory()->for($user->account)->create(['email' => null]);
     $this->actingAs($user);
 
     visit('/'.$resource.'/'.$record->id.'/edit')
-        ->fill('#city', 'London')
+        ->fill('#phone', '555-0100')
         ->submit()
         ->assertSee('Saved.')
         ->assertNoJavaScriptErrors();
 
-    expect($record->fresh()->city)->toBe('London');
+    expect($record->fresh()->phone)->toBe('555-0100');
     expect($record->fresh()->email)->toBeNull();
 })->with([
     'contact' => [Contact::class, 'contacts'],
@@ -45,24 +45,25 @@ it('updates existing records without an email and reports success on their own f
 ]);
 
 it('clears a previous success when a subsequent submission fails and associates its validation error', function () {
-    $owner = User::factory()->create(['owner' => true]);
-    $user = User::factory()->for($owner->account)->create();
-    $this->actingAs($owner);
+    $user = User::factory()->create();
+    $contact = Contact::factory()->for($user->account)->create();
+    $this->actingAs($user);
 
-    $page = visit('/users/'.$user->id.'/edit')
+    $page = visit('/contacts/'.$contact->id.'/edit')
         ->fill('#first_name', 'Updated')
         ->submit()
         ->assertSee('Saved.');
 
-    $page->fill('#email', $owner->email)
+    // Browsers accept consecutive dots before the at sign; Laravel's email rule does not.
+    $page->fill('#email', 'ada..lovelace@example.test')
         ->submit()
-        ->assertSee('The email has already been taken.')
+        ->assertSee('The email field must be a valid email address.')
         ->assertDontSee('Saved.')
         ->assertAttribute('#email', 'aria-describedby', 'email-error')
-        ->assertSeeIn('#email-error', 'The email has already been taken.')
+        ->assertSeeIn('#email-error', 'The email field must be a valid email address.')
         ->assertNoJavaScriptErrors();
 
-    expect($user->fresh()->email)->toBe($user->email);
+    expect($contact->fresh()->email)->toBe($contact->email);
 });
 
 it('shows native flash data on a full page load', function () {
@@ -75,12 +76,12 @@ it('shows native flash data on a full page load', function () {
 });
 
 it('shows each new action flash after returning through browser history', function () {
-    $owner = User::factory()->create(['owner' => true]);
+    $owner = User::factory()->create();
     $organization = Organization::factory()->for($owner->account)->create();
     $this->actingAs($owner);
 
     $page = visit('/organizations/'.$organization->id.'/edit')
-        ->fill('#city', 'London')
+        ->fill('#phone', '555-0100')
         ->submit()
         ->assertSee('Organization updated.');
 
@@ -90,16 +91,16 @@ it('shows each new action flash after returning through browser history', functi
         ->back()
         ->assertPathIs('/organizations/'.$organization->id.'/edit')
         ->assertDontSee('Organization updated.')
-        ->fill('#city', 'Paris')
+        ->fill('#phone', '555-0199')
         ->submit()
         ->assertSee('Organization updated.')
         ->assertNoJavaScriptErrors();
 
-    expect($organization->fresh()->city)->toBe('Paris');
+    expect($organization->fresh()->phone)->toBe('555-0199');
 });
 
 it('deletes and restores a resource using its own confirmation action', function (string $model, string $resource, string $label) {
-    $owner = User::factory()->create(['owner' => true]);
+    $owner = User::factory()->create();
     $record = $model::factory()->for($owner->account)->create();
     $this->actingAs($owner);
 
@@ -122,7 +123,6 @@ it('deletes and restores a resource using its own confirmation action', function
 })->with([
     'contact' => [Contact::class, 'contacts', 'Contact'],
     'organization' => [Organization::class, 'organizations', 'Organization'],
-    'user' => [User::class, 'users', 'User'],
 ]);
 
 it('shows an authentication error flash on the login page', function () {

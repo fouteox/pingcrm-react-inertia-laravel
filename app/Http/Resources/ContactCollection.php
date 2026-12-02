@@ -14,7 +14,7 @@ final class ContactCollection extends ResourceCollection
     public $collection;
 
     /**
-     * @return Collection<int, array{id: int, name: string, phone: string|null, city: string|null, deleted_at: \Carbon\Carbon|null, organization: array{id: int, name: string}|null}>
+     * @return Collection<int, array{id: int, name: string, phone: string|null, deleted_at: \Carbon\Carbon|null, organization: array{id: int, name: string}|null}>
      */
     public function toArray(Request $request): Collection
     {
@@ -22,7 +22,6 @@ final class ContactCollection extends ResourceCollection
             'id' => $contact->id,
             'name' => $contact->name,
             'phone' => $contact->phone,
-            'city' => $contact->city,
             'deleted_at' => $contact->deleted_at,
             'organization' => $contact->organization
                 ? ['id' => $contact->organization->id, 'name' => $contact->organization->name]

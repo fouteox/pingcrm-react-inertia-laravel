@@ -11,8 +11,7 @@ beforeEach(function () {
     $accountA = Account::create(['name' => 'Acme Corporation']);
     $accountB = Account::create(['name' => 'Globex Corporation']);
 
-    $this->userA = User::factory()->for($accountA)->create(['owner' => true]);
-    $this->userB = User::factory()->for($accountB)->create(['owner' => true]);
+    $this->userA = User::factory()->for($accountA)->create();
 
     $this->organizationB = Organization::factory()->for($accountB)->create(['name' => 'Globex HQ']);
 
@@ -75,43 +74,6 @@ describe('organizations cross-tenant (resolveRouteBinding → 404)', function ()
     });
 });
 
-describe('users cross-tenant (UserPolicy blocks → 403)', function () {
-    it('blocks the route', function (string $method, string $pathTemplate, array $payload = []) {
-        $path = str_replace('{id}', (string) $this->userB->id, $pathTemplate);
-
-        $this->actingAs($this->userA)
-            ->{$method}($path, $payload)
-            ->assertForbidden();
-    })->with([
-        'edit' => ['get', '/users/{id}/edit', []],
-        'update' => ['put', '/users/{id}', [
-            'first_name' => 'Hacked',
-            'last_name' => 'Name',
-            'email' => 'hacked@example.com',
-            'owner' => true,
-        ]],
-        'delete' => ['delete', '/users/{id}', []],
-        'restore' => ['put', '/users/{id}/restore', []],
-    ]);
-
-    it('does not mutate the foreign user', function () {
-        $originalEmail = $this->userB->email;
-
-        $this->actingAs($this->userA)
-            ->put("/users/{$this->userB->id}", [
-                'first_name' => 'Hacked',
-                'last_name' => 'Name',
-                'email' => 'hacked@example.com',
-                'owner' => true,
-            ])
-            ->assertForbidden();
-
-        expect($this->userB->fresh())
-            ->email->toBe($originalEmail)
-            ->deleted_at->toBeNull();
-    });
-});
-
 it('scopes index listings to the acting user account', function (string $path, string $component, string $dataKey, int $expectedCount) {
     $this->actingAs($this->userA)
         ->get($path)
@@ -123,21 +85,19 @@ it('scopes index listings to the acting user account', function (string $path, s
 })->with([
     'contacts' => ['/contacts', 'contacts/index', 'contacts', 0],
     'organizations' => ['/organizations', 'organizations/index', 'organizations', 0],
-    'users' => ['/users', 'users/index', 'users', 1],
 ]);
 
-it('does not restore a deleted record from another account', function (string $modelProperty, string $resource, int $status) {
+it('does not restore a deleted record from another account', function (string $modelProperty, string $resource) {
     $record = $this->{$modelProperty};
     $record->delete();
 
     $this->actingAs($this->userA)->put("/{$resource}/{$record->id}/restore")
-        ->assertStatus($status);
+        ->assertNotFound();
 
     $this->assertSoftDeleted($record);
 })->with([
-    'contact' => ['contactB', 'contacts', 404],
-    'organization' => ['organizationB', 'organizations', 404],
-    'user' => ['userB', 'users', 403],
+    'contact' => ['contactB', 'contacts'],
+    'organization' => ['organizationB', 'organizations'],
 ]);
 
 it('does not expose another accounts matching search results', function (string $path, string $dataKey, string $search) {
@@ -148,9 +108,3 @@ it('does not expose another accounts matching search results', function (string 
     'contacts' => ['/contacts', 'contacts', 'Jane'],
     'organizations' => ['/organizations', 'organizations', 'Globex HQ'],
 ]);
-
-it('does not expose another accounts user through search', function () {
-    $this->actingAs($this->userA)
-        ->get('/users?'.http_build_query(['search' => $this->userB->email]))
-        ->assertInertia(fn ($assert) => $assert->has('users.data', 0));
-});

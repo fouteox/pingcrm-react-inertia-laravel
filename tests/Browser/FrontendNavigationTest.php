@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Models\Contact;
 use App\Models\User;
 
 it('marks the current resource navigation active including nested pages and filters', function (string $path, string $navigationPath) {
-    $this->actingAs(User::factory()->create(['owner' => true]));
+    $this->actingAs(User::factory()->create());
 
     visit($path)
         ->assertAttribute('[data-slot="sidebar-content"] [data-slot="sidebar-menu-button"][href="'.$navigationPath.'"]', 'aria-current', 'page')
@@ -14,22 +15,22 @@ it('marks the current resource navigation active including nested pages and filt
     'dashboard' => ['/', '/'],
     'filtered organizations' => ['/organizations?search=Acme', '/organizations'],
     'create contact' => ['/contacts/create', '/contacts'],
-    'users' => ['/users', '/users'],
 ]);
 
-it('offers the role filter before a role has been selected', function () {
-    $owner = User::factory()->create(['owner' => true]);
-    $member = User::factory()->for($owner->account)->create(['owner' => false]);
-    $this->actingAs($owner);
+it('offers the trash filter before a status has been selected', function () {
+    $user = User::factory()->create();
+    Contact::factory()->for($user->account)->create(['phone' => '555-0122']);
+    Contact::factory()->for($user->account)->create(['phone' => '555-0111', 'deleted_at' => now()]);
+    $this->actingAs($user);
 
-    visit('/users')
+    visit('/contacts')
         ->click('[aria-label="Filter"]')
-        ->assertVisible('#role')
-        ->click('#role')
-        ->click('[role="option"]:has-text("Owner")')
-        ->assertQueryStringHas('role', 'owner')
-        ->assertSeeIn('[data-slot="table-body"]', $owner->email)
-        ->assertDontSeeIn('[data-slot="table-body"]', $member->email)
+        ->assertVisible('#trashed')
+        ->click('#trashed')
+        ->click('[role="option"]:has-text("Only Trashed")')
+        ->assertQueryStringHas('trashed', 'only')
+        ->assertSeeIn('[data-slot="table-body"]', '555-0111')
+        ->assertDontSeeIn('[data-slot="table-body"]', '555-0122')
         ->assertNoJavaScriptErrors();
 });
 
@@ -61,7 +62,7 @@ it('preserves the sidebar preference on a full page reload', function () {
 });
 
 it('keeps literal search text when it matches a filter sentinel or zero', function (string $search) {
-    $this->actingAs(User::factory()->create(['owner' => true]));
+    $this->actingAs(User::factory()->create());
 
     visit('/organizations')
         ->fill('[aria-label="Search"]', $search)
