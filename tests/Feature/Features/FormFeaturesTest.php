@@ -78,6 +78,17 @@ it('rejects uploads that break the demo limits', function () {
     ])->assertSessionHasErrors(['photo', 'files']);
 });
 
+it('reports an oversized document under its own index', function () {
+    $this->post('/features/forms/file-uploads', [
+        'files' => [
+            UploadedFile::fake()->create('notes.txt', 10),
+            UploadedFile::fake()->create('scan.pdf', 5121),
+        ],
+    ])
+        ->assertSessionHasErrors(['files.1' => 'The document field must not be greater than 5120 kilobytes.'])
+        ->assertSessionDoesntHaveErrors(['files', 'files.0']);
+});
+
 it('returns the custom messages of the validation demo', function () {
     $this->post('/features/forms/validation', ['email' => 'nope', 'age' => 12, 'website' => 'not a url'])
         ->assertSessionHasErrors([
