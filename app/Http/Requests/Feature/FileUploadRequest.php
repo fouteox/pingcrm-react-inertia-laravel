@@ -19,4 +19,16 @@ final class FileUploadRequest extends FormRequest
             'files.*' => ['file', 'max:5120'],
         ];
     }
+
+    /**
+     * Sans ce nom, le message d'un document refusé citerait « files.1 ».
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'files.*' => 'document',
+        ];
+    }
 }
