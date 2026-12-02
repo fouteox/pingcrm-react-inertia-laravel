@@ -24,7 +24,12 @@ import fr from './wayfinder.fr';
 type NameFormData = {
     name: string;
     email: string;
+    role: string;
 };
+
+// Ces mini-formulaires n'affichent que le nom, mais postent vers la requête des
+// démonstrations complètes, qui exige aussi un e-mail et un rôle.
+const HIDDEN_DEFAULTS = { email: 'wayfinder@example.com', role: 'developer' };
 
 function InlineCode({ children }: { children?: ReactNode }) {
     return <code className="rounded bg-muted px-1 py-0.5 text-xs">{children}</code>;
@@ -52,7 +57,7 @@ function UseFormExample({
     submit: (form: InertiaFormProps<NameFormData>) => void;
 }) {
     const { t } = usePageTranslation(fr);
-    const form = useForm<NameFormData>(rememberKey, { name: '', email: '' });
+    const form = useForm<NameFormData>(rememberKey, { name: '', ...HIDDEN_DEFAULTS });
 
     return (
         <form
@@ -100,6 +105,8 @@ function FormComponentFields({
             <div className="space-y-1">
                 <Label htmlFor={inputId}>{t('Name')}</Label>
                 <Input id={inputId} name="name" placeholder={t('Name...')} />
+                <input type="hidden" name="email" value={HIDDEN_DEFAULTS.email} />
+                <input type="hidden" name="role" value={HIDDEN_DEFAULTS.role} />
                 <InputError message={error} />
             </div>
             <div className="flex items-center gap-2">
