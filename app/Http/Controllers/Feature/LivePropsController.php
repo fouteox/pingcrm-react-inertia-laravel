@@ -8,12 +8,12 @@ use App\Events\CounterTicked;
 use App\Events\ReactionAdded;
 use App\Events\VoteCast;
 use App\Http\Controllers\Controller;
+use App\Jobs\BroadcastLiveTicks;
 use App\Models\LiveReaction;
 use App\Models\LiveTick;
 use App\Models\LiveVote;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
-use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -86,16 +86,9 @@ final class LivePropsController extends Controller
 
     public function burstTicks(): HttpResponse
     {
-        // Broadcast after the response, so the page sees the events arrive over time
-        dispatch(function (): void {
-            foreach (range(1, 20) as $tick) {
-                LiveTick::query()->create();
-
-                broadcast(new CounterTicked);
-
-                Sleep::for(200)->milliseconds();
-            }
-        })->afterResponse();
+        // Queued, so the page sees the events arrive over time without the
+        // burst holding the worker that served this request
+        BroadcastLiveTicks::dispatch();
 
         return response()->noContent();
     }

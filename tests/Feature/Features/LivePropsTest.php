@@ -5,9 +5,11 @@ declare(strict_types=1);
 use App\Events\CounterTicked;
 use App\Events\ReactionAdded;
 use App\Events\VoteCast;
+use App\Jobs\BroadcastLiveTicks;
 use App\Models\LiveTick;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -61,11 +63,22 @@ it('rejects unknown options', function () {
     $this->post(route('features.data-loading.live-props.reactions'), ['reaction' => 'skull'])->assertSessionHasErrors('reaction');
 });
 
-it('ticks twenty times after the response of a burst', function () {
+it('queues a single burst of ticks however often it is requested', function () {
+    Queue::fake();
+
+    $this->post(route('features.data-loading.live-props.ticks'))->assertNoContent();
+    $this->post(route('features.data-loading.live-props.ticks'))->assertNoContent();
+
+    Queue::assertPushedTimes(BroadcastLiveTicks::class, 1);
+    expect(LiveTick::count())->toBe(0);
+});
+
+it('ticks twenty times over four seconds when the burst runs', function () {
     $this->post(route('features.data-loading.live-props.ticks'))->assertNoContent();
 
     expect(LiveTick::count())->toBe(20);
     Event::assertDispatchedTimes(CounterTicked::class, 20);
+    Sleep::assertSleptTimes(20);
 
     $this->get(route('features.data-loading.live-props'))
         ->assertInertia(fn (Assert $assert) => $assert->where('ticks', 20)->where('slowTicks', 20));
