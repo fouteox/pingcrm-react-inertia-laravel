@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Concerns;
 
+use App\Data\SearchInsights;
 use App\Enums\TrashedFilter;
 use App\Exceptions\SearchIndexUnavailable;
 use App\Services\SearchGenerations;
@@ -11,6 +12,7 @@ use App\Services\SearchIndex;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator as PaginatorContract;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Laravel\Scout\Builder as SearchBuilder;
 use Laravel\Scout\Engines\TypesenseEngine;
@@ -44,13 +46,44 @@ trait Filterable
             return $model->paginateTypesense($databaseQuery, $search, $filters, $accountId);
         }
 
-        $query = static::search($search)->where('account_id', $accountId);
-        $model->applyFilters($query, $filters);
+        return $model->paginateEngine($search, $filters, $accountId);
+    }
 
-        $paginator = $model->orderSearch($query, orderByKey: true)->paginate()->appends(['query' => null]);
-        $model->newCollection($paginator->items())->loadMissing($model->searchRelations());
+    /**
+     * La recherche des listes, avec ce que le moteur dit de sa réponse. Elle
+     * interroge la même génération d'index que paginateFiltered, avec les
+     * mêmes filtres de compte et de révision, et ne rend que la première page.
+     *
+     * @return SearchInsights<self>
+     */
+    public static function searchWithInsights(string $search, int $accountId, int $perPage): SearchInsights
+    {
+        $model = new self;
 
-        return $paginator;
+        if (! $model->searchableUsing() instanceof TypesenseEngine) {
+            $paginator = $model->paginateEngine($search, [], $accountId, $perPage, page: 1);
+
+            return new SearchInsights($model->newCollection($paginator->items()), $paginator->total());
+        }
+
+        $results = $model->searchTypesense($search, [], $accountId, $perPage, page: 1);
+        /** @var array{found?: int, search_time_ms?: int, hits?: list<array{document: array{id: string}, highlight?: array<string, array{snippet?: string}>}>} $response */
+        $response = $results->items();
+        $highlights = [];
+
+        foreach ($response['hits'] ?? [] as $hit) {
+            $highlights[(int) $hit['document']['id']] = array_map(
+                fn (array $field): array => self::highlightSegments($field['snippet'] ?? ''),
+                $hit['highlight'] ?? [],
+            );
+        }
+
+        return new SearchInsights(
+            $model->typesenseModels($model->newQuery()->where('account_id', $accountId), $results),
+            (int) ($response['found'] ?? 0),
+            $response['search_time_ms'] ?? null,
+            $highlights,
+        );
     }
 
     /** @param Builder<self> $query */
@@ -81,11 +114,62 @@ trait Filterable
     }
 
     /**
+     * Découpe un extrait de Typesense en segments, pour que la page les
+     * affiche comme du texte et jamais comme du HTML. Scout fixe les balises
+     * de surlignage à <mark>.
+     *
+     * @return list<array{text: string, match: bool}>
+     */
+    private static function highlightSegments(string $snippet): array
+    {
+        $segments = [];
+
+        foreach (preg_split('~<mark>(.*?)</mark>~s', $snippet, flags: PREG_SPLIT_DELIM_CAPTURE) ?: [] as $index => $text) {
+            if ($text !== '') {
+                $segments[] = ['text' => $text, 'match' => $index % 2 === 1];
+            }
+        }
+
+        return $segments;
+    }
+
+    /**
+     * @param  array{search?: string, trashed?: string}  $filters
+     * @return PaginatorContract<int, self>
+     */
+    private function paginateEngine(string $search, array $filters, int $accountId, ?int $perPage = null, ?int $page = null): PaginatorContract
+    {
+        $query = static::search($search)->where('account_id', $accountId);
+        $this->applyFilters($query, $filters);
+
+        $paginator = $this->orderSearch($query, orderByKey: true)->paginate($perPage, page: $page)->appends(['query' => null]);
+        $this->newCollection($paginator->items())->loadMissing($this->searchRelations());
+
+        return $paginator;
+    }
+
+    /**
      * @param  Builder<self>  $databaseQuery
      * @param  array{search?: string, trashed?: string}  $filters
      * @return LengthAwarePaginator<int, self>
      */
-    private function paginateTypesense(Builder $databaseQuery, string $search, array $filters, int $accountId, bool $retryOnGenerationChange = true): LengthAwarePaginator
+    private function paginateTypesense(Builder $databaseQuery, string $search, array $filters, int $accountId): LengthAwarePaginator
+    {
+        $results = $this->searchTypesense($search, $filters, $accountId);
+
+        return new LengthAwarePaginator($this->typesenseModels($databaseQuery, $results), $results->total(), $results->perPage(), $results->currentPage(), [
+            'path' => $results->path(),
+        ]);
+    }
+
+    /**
+     * Interroge la génération active et rend la réponse brute de Typesense,
+     * que paginateRaw range telle quelle dans les éléments du paginateur.
+     *
+     * @param  array{search?: string, trashed?: string}  $filters
+     * @return PaginatorContract<array-key, mixed>
+     */
+    private function searchTypesense(string $search, array $filters, int $accountId, ?int $perPage = null, ?int $page = null, bool $retryOnGenerationChange = true): PaginatorContract
     {
         $generation = app(SearchGenerations::class)->activeGeneration();
         $query = static::search($search, fn (Documents $documents, string $term, array $parameters): array => $documents->search($parameters))
@@ -97,25 +181,32 @@ trait Filterable
         $this->applyFilters($query, $filters);
 
         try {
-            $paginator = $this->orderSearch($query)->paginateRaw();
+            return $this->orderSearch($query)->paginateRaw($perPage, page: $page);
         } catch (ObjectNotFound $exception) {
             if ($retryOnGenerationChange && $generation !== app(SearchGenerations::class)->activeGeneration()) {
-                return $this->paginateTypesense($databaseQuery, $search, $filters, $accountId, retryOnGenerationChange: false);
+                return $this->searchTypesense($search, $filters, $accountId, $perPage, $page, retryOnGenerationChange: false);
             }
 
             throw new SearchIndexUnavailable($exception);
         } catch (TypesenseClientError|ClientExceptionInterface $exception) {
             throw new SearchIndexUnavailable($exception);
         }
+    }
 
-        $ids = $this->searchableUsing()->mapIds($paginator->items())->all();
+    /**
+     * Les modèles des résultats bruts, relus en base et rangés dans l'ordre du moteur.
+     *
+     * @param  Builder<self>  $databaseQuery
+     * @param  PaginatorContract<array-key, mixed>  $results
+     * @return EloquentCollection<int, self>
+     */
+    private function typesenseModels(Builder $databaseQuery, PaginatorContract $results): EloquentCollection
+    {
+        $ids = $this->searchableUsing()->mapIds($results->items())->all();
         $positions = array_flip($ids);
-        $models = $databaseQuery->whereKey($ids)->with($this->searchRelations())->get()
-            ->sortBy(fn (self $model): int => $positions[$model->getScoutKey()])->values();
 
-        return new LengthAwarePaginator($models, $paginator->total(), $paginator->perPage(), $paginator->currentPage(), [
-            'path' => $paginator->path(),
-        ]);
+        return $databaseQuery->whereKey($ids)->with($this->searchRelations())->get()
+            ->sortBy(fn (self $model): int => $positions[$model->getScoutKey()])->values();
     }
 
     /**
