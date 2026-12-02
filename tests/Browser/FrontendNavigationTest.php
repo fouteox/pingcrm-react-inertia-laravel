@@ -17,6 +17,20 @@ it('marks the current resource navigation active including nested pages and filt
     'create contact' => ['/contacts/create', '/contacts'],
 ]);
 
+it('groups the Laravel demos and links the two Reverb pages to each other', function () {
+    $this->actingAs(User::factory()->create());
+
+    visit('/reverb')
+        ->assertSeeIn('[data-slot="sidebar-content"] [data-slot="sidebar-group-label"]', 'Laravel')
+        ->assertAttribute('[data-slot="sidebar-content"] [data-slot="sidebar-menu-button"][href="/reverb"]', 'aria-current', 'page')
+        ->click('main a[href="/features/data-loading/live-props"]')
+        ->assertPathIs('/features/data-loading/live-props')
+        ->assertSee('For the Laravel Echo way')
+        ->click('main a[href="/reverb"]')
+        ->assertPathIs('/reverb')
+        ->assertNoJavaScriptErrors();
+});
+
 it('offers the trash filter before a status has been selected', function () {
     $user = User::factory()->create();
     Contact::factory()->for($user->account)->create(['phone' => '555-0122']);
