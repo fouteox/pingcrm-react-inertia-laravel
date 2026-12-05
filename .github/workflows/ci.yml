@@ -25,6 +25,9 @@ jobs:
               with:
                   persist-credentials: false
 
+            - name: Prove that the paths skipped by the build cannot change the image
+              run: .github/scripts/verify-build-paths.sh
+
             - name: Verify PHP runtime alignment
               run: .github/scripts/verify-php-runtime-alignment.sh
 
