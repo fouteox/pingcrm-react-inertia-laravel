@@ -3,7 +3,8 @@
 # The Build workflow publishes no image when a merged pull request only
 # touches the paths that its `paths` filter leaves out. This check proves that
 # such a path cannot change the image: .dockerignore keeps it out of the build
-# context, and neither build workflow reads it.
+# context, Tailwind does not scan it when the assets are built ahead of the
+# image, and neither build workflow reads it.
 
 set -Eeuo pipefail
 
@@ -101,6 +102,48 @@ for rule in "${rules[@]}"; do
             fail "$dockerignore: !$exception brings part of $directory back into the build context"
     done
 done
+
+# The workflow builds the assets before the image, where .dockerignore does not
+# apply, and Tailwind collects class names from every file of the repository
+# that .gitignore does not hide. Each stylesheet that imports Tailwind must
+# take the paths left out above out of that scan with `@source not`.
+while IFS= read -r stylesheet; do
+    [[ -n "$stylesheet" ]] || continue
+    to_root=
+    parent=$(dirname "$stylesheet")
+    while [[ "$parent" != . ]]; do
+        to_root=../$to_root
+        parent=$(dirname "$parent")
+    done
+    sources=$(perl -0pe 's{("(?:[^"\\]|\\.)*"|\x27(?:[^\x27\\]|\\.)*\x27)|/\*.*?\*/}{$1 // ""}gse' "$stylesheet" | tr ';' '\n' |
+        sed -nE "s/^[[:space:]]*@source[[:space:]]+(not[[:space:]]+)?['\"]([^'\"]*)['\"][[:space:]]*$/\1\2/p" |
+        sed -E 's/^not[[:space:]]+/!/')
+    for directory in "${left_out[@]}"; do
+        grep -qxF -- "!$to_root$directory" <<<"$sources" ||
+            fail "$stylesheet lets Tailwind read $directory: add @source not '$to_root$directory'"
+    done
+    if [[ -n "$markdown_left_out" ]]; then
+        grep -qxF -- "!$to_root**/*.md" <<<"$sources" ||
+            fail "$stylesheet lets Tailwind read Markdown files: add @source not '$to_root**/*.md'"
+    fi
+    while IFS= read -r source; do
+        [[ -n "$source" && "$source" != '!'* ]] || continue
+        target=$source
+        while [[ "$target" == ./* || "$target" == ../* ]]; do
+            target=${target#./}
+            target=${target#../}
+        done
+        [[ "$target" != *.md ]] || fail "$stylesheet: @source '$source' brings Markdown files back into the Tailwind scan"
+        for directory in "${left_out[@]}"; do
+            [[ "$target" != "$directory" && "$target" != "$directory"/* ]] ||
+                fail "$stylesheet: @source '$source' brings $directory back into the Tailwind scan"
+        done
+    done <<<"$sources"
+done < <(
+    grep -rlE "^[[:space:]]*@import[[:space:]]+['\"]tailwindcss['\"]" --include='*.css' \
+        --exclude-dir=node_modules --exclude-dir=vendor --exclude-dir=.git --exclude-dir=public . |
+        sed 's|^\./||' | sort
+)
 
 # GitHub applies the patterns in order and keeps the last one that matches.
 triggers_build() {
