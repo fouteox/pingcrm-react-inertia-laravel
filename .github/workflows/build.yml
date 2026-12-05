@@ -4,6 +4,19 @@ on:
   pull_request:
     types: [closed]
     branches: [main]
+    # A merged pull request that only touches the paths left out below cannot
+    # change the image: .dockerignore keeps them out of the build context and
+    # the build reads nothing else from them. No image, so no Flux pull request
+    # and no rollout for a change of the CI or of the tests alone.
+    # The CI proves it on every pull request with verify-build-paths.sh.
+    paths:
+      - '**'
+      - '!.github/**'
+      - '!tests/**'
+      - '!docs/**'
+      - '!**/*.md'
+      - '.github/workflows/build.yml'
+      - '.github/workflows/build-image.yml'
   workflow_dispatch:
   schedule:
     # Weekly security rebuild (Mondays 05:00 UTC, staggered after fadogen and

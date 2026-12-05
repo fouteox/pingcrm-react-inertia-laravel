@@ -5,6 +5,16 @@
 
 @source '../views';
 
+/*
+ * The image build is skipped when a pull request only touches these paths
+ * (see .github/workflows/build.yml): Tailwind must not read class names from
+ * them, or the skipped build would have produced another stylesheet.
+ */
+@source not '../../.github';
+@source not '../../tests';
+@source not '../../docs';
+@source not '../../**/*.md';
+
 @custom-variant dark (&:is(.dark *));
 
 :root {

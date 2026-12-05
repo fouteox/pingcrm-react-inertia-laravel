@@ -25,6 +25,11 @@ jobs:
               with:
                   persist-credentials: false
 
+            - name: Prove that the paths skipped by the build cannot change the image
+              env:
+                PULL_REQUEST_CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+              run: .github/scripts/verify-build-paths.sh
+
             - name: Verify PHP runtime alignment
               run: .github/scripts/verify-php-runtime-alignment.sh
 
