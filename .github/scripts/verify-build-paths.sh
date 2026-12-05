@@ -16,89 +16,142 @@ fail() {
     exit 1
 }
 
-# The filter of the pull_request trigger, in order: `!pattern` leaves a path
-# out, a later `pattern` brings it back.
-patterns=$(awk '
-    /^    paths:[[:space:]]*$/ { inside = 1; next }
-    inside && /^      - / {
-        sub(/^      - /, "")
-        gsub(/^'\''|'\''$/, "")
-        print
-        next
-    }
-    inside && !/^[[:space:]]*(#.*)?$/ { exit }
-' "$trigger")
-[[ -n "$patterns" ]] || fail "$trigger has no paths filter on its pull_request trigger"
-[[ $(head -n 1 <<<"$patterns") == '**' ]] || fail "the paths filter must start from '**'"
+# The paths filter of the pull_request trigger, and the trigger without it.
+in_filter='
+    /^    paths:[[:space:]]*$/ { inside = 1; if (!keep) print; next }
+    inside && /^      - / { if (keep) { sub(/^      - /, ""); gsub(/^'\''|'\''$/, ""); print } next }
+    inside && !/^[[:space:]]*(#.*)?$/ { inside = 0 }
+    !keep { print }
+'
+patterns=()
+while IFS= read -r pattern; do
+    patterns+=("$pattern")
+done < <(awk -v keep=1 "$in_filter" "$trigger")
+[[ ${#patterns[@]} -gt 0 ]] || fail "$trigger has no paths filter on its pull_request trigger"
+[[ ${patterns[0]} == '**' ]] || fail "the paths filter must start from '**'"
+
+# Docker reads .dockerignore after trimming each line, dropping comments and
+# cleaning the path: the rules are compared in that form.
+rules=()
+while IFS= read -r rule; do
+    rule=${rule#"${rule%%[![:space:]]*}"}
+    rule=${rule%"${rule##*[![:space:]]}"}
+    [[ -n "$rule" && "$rule" != '#'* ]] || continue
+    negated=
+    if [[ "$rule" == '!'* ]]; then
+        negated='!'
+        rule=${rule#!}
+        rule=${rule#"${rule%%[![:space:]]*}"}
+    fi
+    while [[ "$rule" == ./* || "$rule" == /* ]]; do
+        rule=${rule#./}
+        rule=${rule#/}
+    done
+    while [[ "$rule" == */ ]]; do
+        rule=${rule%/}
+    done
+    rules+=("$negated$rule")
+done <"$dockerignore"
 
 out_of_context() {
-    grep -qxF -- "$1" "$dockerignore" || grep -qxF -- "$1/" "$dockerignore"
-}
-
-# Docker keeps the last rule that matches a path or one of its parents: any
-# `!` rule wider than one existing file could bring a path left out below back
-# into the build context, whatever its place in the file.
-while IFS= read -r exception; do
-    exception=${exception#!}
-    exception=${exception#/}
-    [[ "$exception" != *[*?[]* ]] || fail "$dockerignore: !$exception is a pattern, only one exact file may be an exception"
-    [[ -f "$exception" && ! -L "$exception" ]] || fail "$dockerignore: !$exception is not an existing regular file"
-    [[ "$exception" != *.md ]] || fail "$dockerignore: !$exception brings a Markdown file back into the build context"
-done < <(grep '^!' "$dockerignore" || true)
-
-kept=()
-left_out=()
-while IFS= read -r pattern; do
-    case "$pattern" in
-        '**') ;;
-        '!**/*.md')
-            out_of_context '**/*.md' || fail "$dockerignore does not exclude **/*.md"
-            ;;
-        '!'*'/**')
-            directory=${pattern#!}
-            directory=${directory%/\*\*}
-            [[ "$directory" != *[*?[]* ]] || fail "unsupported pattern $pattern"
-            out_of_context "$directory" || fail "$dockerignore does not exclude $directory, left out by $pattern"
-            if grep -qE "^!/?${directory//./\\.}(/|$)" "$dockerignore"; then
-                fail "$dockerignore brings part of $directory back into the build context"
-            fi
-            left_out+=("$directory")
-            ;;
-        '!'*) fail "no proof for $pattern: only a directory or **/*.md may be left out" ;;
-        *)
-            [[ "$pattern" != *[*?[]* ]] || fail "only an exact file may be brought back, not $pattern"
-            [[ -f "$pattern" ]] || fail "$pattern, brought back by the filter, does not exist"
-            kept+=("$pattern")
-            ;;
-    esac
-done <<<"$patterns"
-
-is_kept() {
-    local candidate
-    for candidate in "${kept[@]}"; do
-        [[ "$candidate" == "$1" ]] && return 0
+    local rule
+    for rule in "${rules[@]}"; do
+        [[ "$rule" == "$1" ]] && return 0
     done
     return 1
 }
 
-# The build workflows themselves decide how the image is built.
-for workflow in "$trigger" "$builder"; do
-    is_kept "$workflow" || fail "$workflow must stay in the paths filter"
+# What the filter leaves out, with the proof that .dockerignore excludes it.
+left_out=()
+markdown_left_out=
+for pattern in "${patterns[@]}"; do
+    case "$pattern" in
+        '**') ;;
+        '!**/*.md')
+            out_of_context '**/*.md' || fail "$dockerignore does not exclude **/*.md"
+            markdown_left_out=1
+            ;;
+        '!'*'/**')
+            directory=${pattern#!}
+            directory=${directory%/\*\*}
+            [[ "$directory" =~ ^[A-Za-z0-9_.-]+$ ]] || fail "unsupported pattern $pattern"
+            out_of_context "$directory" || fail "$dockerignore does not exclude $directory, left out by $pattern"
+            left_out+=("$directory")
+            ;;
+        '!'*) fail "no proof for $pattern: only a top-level directory or **/*.md may be left out" ;;
+        *)
+            [[ "$pattern" =~ ^[A-Za-z0-9_./-]+$ ]] || fail "only an exact file may be brought back, not $pattern"
+            [[ -f "$pattern" ]] || fail "$pattern, brought back by the filter, does not exist"
+            ;;
+    esac
 done
 
-# Whatever they read from a directory left out must be brought back too. A
-# path that continues a URL or another path is not a file of this repository.
+# Docker keeps the last rule that matches a path or one of its parents: any
+# `!` rule wider than one existing file could bring a path left out above back
+# into the build context, whatever its place in the file.
+for rule in "${rules[@]}"; do
+    [[ "$rule" == '!'* ]] || continue
+    exception=${rule#!}
+    [[ "$exception" =~ ^[A-Za-z0-9_./-]+$ && "$exception" != *..* ]] ||
+        fail "$dockerignore: !$exception is a pattern, only one exact file may be an exception"
+    [[ -f "$exception" && ! -L "$exception" ]] || fail "$dockerignore: !$exception is not an existing regular file"
+    [[ "$exception" != *.md ]] || fail "$dockerignore: !$exception brings a Markdown file back into the build context"
+    for directory in "${left_out[@]}"; do
+        [[ "$exception" != "$directory"/* ]] ||
+            fail "$dockerignore: !$exception brings part of $directory back into the build context"
+    done
+done
+
+# GitHub applies the patterns in order and keeps the last one that matches.
+triggers_build() {
+    local path=$1 pattern state=1
+    for pattern in "${patterns[@]}"; do
+        case "$pattern" in
+            '**') state=0 ;;
+            '!**/*.md') [[ "$path" == *.md ]] && state=1 ;;
+            '!'*'/**')
+                pattern=${pattern#!}
+                [[ "$path" == "${pattern%/\*\*}"/* ]] && state=1
+                ;;
+            *) [[ "$path" == "$pattern" ]] && state=0 ;;
+        esac
+    done
+    return "$state"
+}
+
+# The build workflows themselves decide how the image is built.
 for workflow in "$trigger" "$builder"; do
+    triggers_build "$workflow" || fail "a change of $workflow alone would not trigger the build"
+done
+
+# Whatever they read from a directory left out must trigger the build too. A
+# URL is not a file of this repository; any other mention counts, even at the
+# end of a longer path.
+for workflow in "$trigger" "$builder"; do
+    if [[ "$workflow" == "$trigger" ]]; then
+        content=$(awk -v keep=0 "$in_filter" "$workflow")
+    else
+        content=$(<"$workflow")
+    fi
+    content=$(sed -E 's#[A-Za-z][A-Za-z0-9+.-]*://[^[:space:]"'\''<>)]*##g' <<<"$content")
     for directory in "${left_out[@]}"; do
         while IFS= read -r reference; do
             [[ -n "$reference" ]] || continue
-            is_kept "$reference" || fail "$workflow reads $reference, which the paths filter leaves out"
+            triggers_build "$reference" || fail "$workflow reads $reference, which the paths filter leaves out"
         done < <(
-            awk '!/^      - /' "$workflow" |
-                grep -oE "(^|[^A-Za-z0-9_./-])(\\./)?${directory//./\\.}/[A-Za-z0-9_./-]+" |
-                sed -E 's/^[^A-Za-z0-9_.-]//; s/^\.\///' | sort -u
+            grep -oE "(^|[^A-Za-z0-9_.-])${directory//./\\.}/[A-Za-z0-9_./-]+" <<<"$content" |
+                sed -E 's/^[^A-Za-z0-9_.-]//' | sort -u
         )
     done
+    if [[ -n "$markdown_left_out" ]]; then
+        while IFS= read -r reference; do
+            [[ -n "$reference" ]] || continue
+            fail "$workflow reads $reference, a Markdown file that the paths filter leaves out"
+        done < <(
+            grep -oE "[A-Za-z0-9_./-]+\.md([^A-Za-z0-9_./-]|$)" <<<"$content" |
+                sed -E 's/[^A-Za-z0-9_./-]$//' | sort -u
+        )
+    fi
 done
 
 # GitHub stops reading a diff after 3,000 files: past that, the filter would
@@ -111,5 +164,4 @@ if [[ -n "${PULL_REQUEST_CHANGED_FILES:-}" ]]; then
     fi
 fi
 
-printf 'verify-build-paths: %d paths kept, %d directories left out, all outside the image.\n' \
-    "${#kept[@]}" "${#left_out[@]}"
+printf 'verify-build-paths: %d directories and Markdown left out, all outside the image.\n' "${#left_out[@]}"
