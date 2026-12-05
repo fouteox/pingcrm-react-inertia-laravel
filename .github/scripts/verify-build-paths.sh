@@ -35,6 +35,17 @@ out_of_context() {
     grep -qxF -- "$1" "$dockerignore" || grep -qxF -- "$1/" "$dockerignore"
 }
 
+# Docker keeps the last rule that matches a path or one of its parents: any
+# `!` rule wider than one existing file could bring a path left out below back
+# into the build context, whatever its place in the file.
+while IFS= read -r exception; do
+    exception=${exception#!}
+    exception=${exception#/}
+    [[ "$exception" != *[*?[]* ]] || fail "$dockerignore: !$exception is a pattern, only one exact file may be an exception"
+    [[ -f "$exception" && ! -L "$exception" ]] || fail "$dockerignore: !$exception is not an existing regular file"
+    [[ "$exception" != *.md ]] || fail "$dockerignore: !$exception brings a Markdown file back into the build context"
+done < <(grep '^!' "$dockerignore" || true)
+
 kept=()
 left_out=()
 while IFS= read -r pattern; do
@@ -42,16 +53,13 @@ while IFS= read -r pattern; do
         '**') ;;
         '!**/*.md')
             out_of_context '**/*.md' || fail "$dockerignore does not exclude **/*.md"
-            if grep -q '^!.*\.md$' "$dockerignore"; then
-                fail "$dockerignore brings a Markdown file back into the build context"
-            fi
             ;;
         '!'*'/**')
             directory=${pattern#!}
             directory=${directory%/\*\*}
             [[ "$directory" != *[*?[]* ]] || fail "unsupported pattern $pattern"
             out_of_context "$directory" || fail "$dockerignore does not exclude $directory, left out by $pattern"
-            if grep -q "^!/\{0,1\}${directory//./\\.}\(/\|$\)" "$dockerignore"; then
+            if grep -qE "^!/?${directory//./\\.}(/|$)" "$dockerignore"; then
                 fail "$dockerignore brings part of $directory back into the build context"
             fi
             left_out+=("$directory")
@@ -92,6 +100,16 @@ for workflow in "$trigger" "$builder"; do
         )
     done
 done
+
+# GitHub stops reading a diff after 3,000 files: past that, the filter would
+# skip the build although a later file of the pull request enters the image.
+max_changed_files=3000
+if [[ -n "${PULL_REQUEST_CHANGED_FILES:-}" ]]; then
+    [[ "$PULL_REQUEST_CHANGED_FILES" =~ ^[0-9]+$ ]] || fail "PULL_REQUEST_CHANGED_FILES is not a number"
+    if ((PULL_REQUEST_CHANGED_FILES > max_changed_files)); then
+        fail "this pull request changes $PULL_REQUEST_CHANGED_FILES files: past $max_changed_files, GitHub no longer applies the build filter to all of them. Split it."
+    fi
+fi
 
 printf 'verify-build-paths: %d paths kept, %d directories left out, all outside the image.\n' \
     "${#kept[@]}" "${#left_out[@]}"
