@@ -263,8 +263,11 @@ jobs:
             - name: Install Playwright Chromium
               run: npx playwright install --with-deps chromium
 
+            # Un processus par cœur du runner, chacun avec sa propre base
+            # SQLite en mémoire : les fichiers de tests se répartissent entre
+            # eux au lieu de passer l'un après l'autre.
             - name: Run Browser tests
-              run: php artisan test --compact --testsuite=Browser
+              run: php artisan test --compact --testsuite=Browser --parallel
 
     frontend:
         name: Frontend (Types + Lint + Format + Tests + Knip)
