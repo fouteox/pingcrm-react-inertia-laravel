@@ -5,7 +5,7 @@
 # rebuild of the tag lands as a reviewable Renovate PR (tag + digest kept
 # in sync). Renovate moves this base, the exact CI parity container and
 # Composer's constraints/lock together; setup-php tracks the same minor line.
-FROM serversideup/php:8.6.0-frankenphp@sha256:37c8879e929f8c9f2920a7ef5a0d018df6a87bf5cc6abfc33234c1105593f627 AS base
+FROM serversideup/php:8.6.0-frankenphp@sha256:8d411acdd03adb695eb0259933ad65b4922cb76056259f26fb6c0655f683bcf2 AS base
 
 USER root
 
