@@ -1,0 +1,41 @@
+name: Setup tools
+description: Installe les outils demandés, aux versions et empreintes de mise.toml et mise.lock
+
+inputs:
+  tools:
+    description: >-
+      Outils mise à installer, séparés par des espaces, sous leur nom de
+      mise.toml. Chaque job nomme ceux qu'il lance.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install the locked tools
+      uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      with:
+        version: 2026.12.4
+        install_args: ${{ inputs.tools }}
+        # Sans cache GitHub : le build de l'image signée ne lit aucun cache
+        # empoisonnable (zizmor cache-poisoning). Chaque job télécharge ses
+        # outils, à l'empreinte de mise.lock.
+        cache: false
+        # Chaque outil se lance depuis son dossier d'installation, sans passer
+        # par les shims de mise, qu'un autre dépôt peut avoir laissés.
+        add_shims_to_path: false
+    # La commande que trouve le PATH doit être celle de mise, pas une copie
+    # de la base du runner.
+    - name: Check the active tools
+      shell: bash
+      env:
+        TOOLS: ${{ inputs.tools }}
+      run: |
+        set -euo pipefail
+        read -r -a requested <<< "$TOOLS"
+        ((${#requested[@]} > 0))
+        for tool in "${requested[@]}"; do
+          expected="$(mise config get "tools.\"$tool\"")"
+          test "$(mise current "$tool")" = "$expected"
+          where="$(mise where "$tool")"
+          [[ "$(command -v "$tool")" == "$where/"* ]]
+        done

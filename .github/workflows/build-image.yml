@@ -71,11 +71,12 @@ jobs:
           # release (zizmor cache-poisoning).
           ignore-cache: '1'
 
-      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+      # Même règle que pour Composer ci-dessus : setup-tools ne lit aucun
+      # cache. vite-plus vient de bun.lock et tourne sous ce Node.
+      - name: Install Node and Bun
+        uses: $/.github/actions/setup-tools
         with:
-          # Même règle que pour Composer ci-dessus : pas de cache dans le
-          # build de l'image signée.
-          cache: false
+          tools: node bun
 
       # Use only versioned, non-production defaults plus the isolated PostgreSQL
       # service above. The generated APP_KEY lives for this job only.
@@ -92,8 +93,8 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force --ansi
           php artisan migrate --force --no-interaction
-          vp install --frozen-lockfile
-          vp run build:ssr
+          bun install --frozen-lockfile
+          bun run build:ssr
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -104,9 +105,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install Cosign
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        uses: $/.github/actions/setup-tools
         with:
-          cosign-release: v3.1.6
+          tools: cosign
 
       - name: Build and push App image
         id: build
