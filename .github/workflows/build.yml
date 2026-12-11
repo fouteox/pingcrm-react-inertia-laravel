@@ -17,6 +17,7 @@ on:
       - '!**/*.md'
       - '.github/workflows/build.yml'
       - '.github/workflows/build-image.yml'
+      - '.github/actions/setup-tools/action.yml'
   workflow_dispatch:
   schedule:
     # Weekly security rebuild (Mondays 05:00 UTC, staggered after fadogen and

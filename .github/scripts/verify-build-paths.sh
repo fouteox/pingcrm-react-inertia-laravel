@@ -180,6 +180,10 @@ for workflow in "$trigger" "$builder"; do
     for directory in "${left_out[@]}"; do
         while IFS= read -r reference; do
             [[ -n "$reference" ]] || continue
+            # A local action is named by its directory: GitHub runs its action.yml.
+            if [[ -d "$reference" && -f "$reference/action.yml" ]]; then
+                reference=$reference/action.yml
+            fi
             triggers_build "$reference" || fail "$workflow reads $reference, which the paths filter leaves out"
         done < <(
             grep -oE "(^|[^A-Za-z0-9_.-])${directory//./\\.}/[A-Za-z0-9_./-]+" <<<"$content" |

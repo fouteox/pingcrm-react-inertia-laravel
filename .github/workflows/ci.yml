@@ -244,9 +244,13 @@ jobs:
             - name: Install Composer dependencies
               uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
 
-            - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+            - name: Install Node and Bun
+              uses: $/.github/actions/setup-tools
               with:
-                  cache: true
+                  tools: node bun
+
+            - name: Install bun dependencies
+              run: bun install --frozen-lockfile
 
             - name: Prepare Laravel environment for Wayfinder
               run: |
@@ -258,7 +262,7 @@ jobs:
                   php artisan migrate --force --ansi
 
             - name: Build Vite assets
-              run: vp run build
+              run: bun run build
 
             - name: Install Playwright Chromium
               run: npx playwright install --with-deps chromium
@@ -290,9 +294,13 @@ jobs:
             - name: Install Composer dependencies
               uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
 
-            - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+            - name: Install Node and Bun
+              uses: $/.github/actions/setup-tools
               with:
-                  cache: true
+                  tools: node bun
+
+            - name: Install bun dependencies
+              run: bun install --frozen-lockfile
 
             - name: Prepare Laravel environment (Wayfinder needs a booted app + DB schema)
               # .env.example points at PostgreSQL which is not available in CI, so
@@ -311,31 +319,31 @@ jobs:
               run: php artisan wayfinder:generate --no-interaction
 
             - name: Type check
-              run: vp run types
+              run: bun run types
 
             - name: Lint check
-              run: vp run lint:check
+              run: bun run lint:check
 
             - name: Format check
-              run: vp run format:check
+              run: bun run format:check
 
             - name: Vitest pin matches vite-plus
               # viteplus.dev/guide/local-cli : l'override vitest doit égaler la
               # version que vite-plus embarque, sinon deux copies coexistent.
               run: |
                   pinned=$(jq -r '.overrides.vitest' package.json)
-                  bundled=$(vp toolchain vitest | sed -n 's/.*depends on vitest@//p')
+                  bundled=$(./node_modules/.bin/vp toolchain vitest | sed -n 's/.*depends on vitest@//p')
                   echo "override=$pinned vite-plus=$bundled"
                   test "$pinned" = "$bundled"
 
             - name: Frontend unit tests
-              run: vp run test
+              run: bun run test
 
             - name: Audit JavaScript dependencies
-              run: vp exec bun audit
+              run: bun audit
 
             - name: Find unused code
-              run: vp run deadcode
+              run: bun run deadcode
 
     build:
         name: Build (Vite production bundle)
@@ -358,9 +366,13 @@ jobs:
             - name: Install Composer dependencies
               uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
 
-            - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+            - name: Install Node and Bun
+              uses: $/.github/actions/setup-tools
               with:
-                  cache: true
+                  tools: node bun
+
+            - name: Install bun dependencies
+              run: bun install --frozen-lockfile
 
             - name: Prepare Laravel environment for Wayfinder
               run: |
@@ -372,7 +384,7 @@ jobs:
                   php artisan migrate --force --ansi
 
             - name: Build production and SSR bundles
-              run: vp run build:ssr
+              run: bun run build:ssr
 
     production-image:
         name: Validate production image
@@ -421,9 +433,10 @@ jobs:
                   composer-options: '--no-dev'
                   ignore-cache: '1'
 
-            - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+            - name: Install Node and Bun
+              uses: $/.github/actions/setup-tools
               with:
-                  cache: true
+                  tools: node bun
 
             - name: Prepare isolated PostgreSQL environment and assets
               env:
@@ -438,8 +451,8 @@ jobs:
                   cp .env.example .env
                   php artisan key:generate --force --ansi
                   php artisan migrate --force --no-interaction
-                  vp install --frozen-lockfile
-                  vp run build:ssr
+                  bun install --frozen-lockfile
+                  bun run build:ssr
 
             - name: Set up Docker Buildx
               uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -468,6 +481,17 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                 persist-credentials: false
+
+            # Le build qui signe l'image ne tourne qu'après la fusion : la PR
+            # vérifie ici la forme de mise.toml, le verrou et l'installation de
+            # cosign.
+            - name: Check the mise tools contract
+              run: python3 -B .github/scripts/check-mise-tools.py
+
+            - name: Install the locked tools
+              uses: $/.github/actions/setup-tools
+              with:
+                  tools: cosign
 
             # Le SHA de zizmor-action fige à la fois l'action et le digest
             # de la version Zizmor « latest » recensée dans support/versions.
