@@ -1,0 +1,16 @@
+min_version = "2026.11.15"
+
+# Outils lancés hors conteneur par les workflows. Chaque job installe ceux
+# qu'il lance par .github/actions/setup-tools.
+[tools]
+bun = "1.4.5"
+cosign = "3.1.6"
+node = "26.14.0"
+
+[settings]
+lockfile = true
+lockfile_platforms = ["macos-arm64", "linux-x64", "linux-arm64"]
+locked_verify_provenance = true
+
+[tool_config]
+locked = true
