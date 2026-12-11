@@ -5,7 +5,7 @@ min_version = "2026.11.15"
 [tools]
 bun = "1.4.5"
 cosign = "3.1.6"
-node = "26.14.0"
+node = "26.15.0"
 
 [settings]
 lockfile = true
