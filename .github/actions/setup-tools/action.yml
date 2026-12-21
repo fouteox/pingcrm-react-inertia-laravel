@@ -14,7 +14,7 @@ runs:
     - name: Install the locked tools
       uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       with:
-        version: 2026.12.11
+        version: 2026.12.12
         install_args: ${{ inputs.tools }}
         # Sans cache GitHub : le build de l'image signée ne lit aucun cache
         # empoisonnable (zizmor cache-poisoning). Chaque job télécharge ses
