@@ -74,6 +74,15 @@ return [
             ],
             'pulse_ingest_interval' => env('REVERB_PULSE_INGEST_INTERVAL', 15),
             'telescope_ingest_interval' => env('REVERB_TELESCOPE_INGEST_INTERVAL', 15),
+            // Garde du CPU (App\Support\Reverb\EventLoopWatchdog) : au repos,
+            // Reverb consomme environ 0,01 cœur. Au-delà du seuil pendant
+            // `periods` mesures de `interval` secondes, il relève son état et
+            // s'arrête. 0 pour `interval` désactive le garde.
+            'watchdog' => [
+                'interval' => (int) env('REVERB_WATCHDOG_INTERVAL', 15),
+                'cpu_threshold' => (float) env('REVERB_WATCHDOG_CPU_THRESHOLD', 0.8),
+                'periods' => (int) env('REVERB_WATCHDOG_PERIODS', 4),
+            ],
         ],
 
     ],
