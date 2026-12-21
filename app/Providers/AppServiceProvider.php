@@ -4,21 +4,27 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Support\Reverb\EventLoopWatchdog;
+use App\Support\Reverb\ReverbLogger;
 use GuzzleHttp\Client as HttpClient;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
 use Inertia\Support\Header;
 use InvalidArgumentException;
+use Laravel\Reverb\Contracts\Logger as ReverbLoggerContract;
 use Laravel\Scout\EngineManager;
 use Laravel\Scout\Engines\TypesenseEngine;
+use React\EventLoop\Loop;
 use Symfony\Component\HttpFoundation\Response;
 use Typesense\Client;
 
@@ -47,6 +53,10 @@ final class AppServiceProvider extends ServiceProvider
                 'timeout' => $this->typesenseSeconds('request_timeout_seconds'),
             ]),
         ]));
+
+        // Remplace le NullLogger de Reverb ; `reverb:start --debug` garde sa
+        // sortie console.
+        $this->app->instance(ReverbLoggerContract::class, new ReverbLogger);
     }
 
     /**
@@ -70,6 +80,27 @@ final class AppServiceProvider extends ServiceProvider
         Vite::prefetch(concurrency: 3);
 
         $this->configureFeatureRateLimiting();
+
+        Event::listen(CommandStarting::class, function (CommandStarting $event): void {
+            if ($event->command === 'reverb:start') {
+                $this->guardReverbEventLoop();
+            }
+        });
+    }
+
+    private function guardReverbEventLoop(): void
+    {
+        $interval = Config::integer('reverb.servers.reverb.watchdog.interval');
+
+        if ($interval <= 0) {
+            return;
+        }
+
+        EventLoopWatchdog::forCurrentProcess(
+            Loop::get(...),
+            Config::float('reverb.servers.reverb.watchdog.cpu_threshold'),
+            Config::integer('reverb.servers.reverb.watchdog.periods'),
+        )->install($interval);
     }
 
     /**
