@@ -8,7 +8,7 @@
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.6.0",
+        "php": "^8.6.1",
         "fakerphp/faker": "^1.24.1",
         "inertiajs/inertia-laravel": "^3.8.0",
         "laravel-lang/common": "^20.0.0",
@@ -95,7 +95,7 @@
             }
         },
         "platform": {
-            "php": "8.6.0"
+            "php": "8.6.1"
         },
         "platform-check": true,
         "preferred-install": "dist",
