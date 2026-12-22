@@ -3,7 +3,7 @@ min_version = "2026.11.15"
 # Outils lancés hors conteneur par les workflows. Chaque job installe ceux
 # qu'il lance par .github/actions/setup-tools.
 [tools]
-bun = "1.4.5"
+bun = "1.5.0"
 cosign = "3.1.7"
 node = "26.15.1"
 
