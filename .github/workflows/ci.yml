@@ -75,7 +75,7 @@ jobs:
                     --health-retries=10
 
         container:
-            image: serversideup/php:8.6.1-frankenphp@sha256:3fd17d2f24898bad49e7d2c101071ec32d36b803dda84635dd080fb5337bc788
+            image: serversideup/php:8.6.1-frankenphp@sha256:21f4d4834418469ad82f3dd0fe9c58e33ca6701af5d54d73aedd67c8056368eb
             options: --user root
 
         defaults:
