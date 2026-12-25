@@ -64,7 +64,7 @@ jobs:
         timeout-minutes: 20
         services:
             postgres:
-                image: postgres:19.0@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6
+                image: postgres:19.0@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
                 env:
                     POSTGRES_PASSWORD: testing
                     POSTGRES_DB: pingcrm_test
@@ -146,7 +146,7 @@ jobs:
 
         services:
             postgres:
-                image: postgres:19.0@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6
+                image: postgres:19.0@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
                 env:
                     POSTGRES_PASSWORD: secret
                     POSTGRES_DB: pingcrm_integration
@@ -393,7 +393,7 @@ jobs:
 
         services:
             postgres:
-                image: postgres:19.0@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6
+                image: postgres:19.0@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
                 env:
                     POSTGRES_PASSWORD: secret
                     POSTGRES_DB: pingcrm_image_smoke
