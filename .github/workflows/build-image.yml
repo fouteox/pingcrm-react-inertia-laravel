@@ -31,7 +31,7 @@ jobs:
         # reconstructions de postgres:18.7 via le preset docker:pinDigests. La
         # version suit le Cluster de prod : renovate-runner la plafonne à celle
         # que fouteox/gitops publie dans operations/postgresql-versions.json.
-        image: postgres:19.0@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6
+        image: postgres:19.0@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
         env:
           POSTGRES_PASSWORD: secret
           POSTGRES_DB: pingcrm
