@@ -10,7 +10,7 @@ export function NavMain({ items = [], label }: { items: NavItem[]; label?: strin
     const currentPath = page.url.split(/[?#]/, 1)[0];
 
     const getTranslatedTitle = (item: NavItem) => {
-        return t(item.title, item.count !== undefined ? { count: item.count } : undefined);
+        return t(item.title, { count: item.count });
     };
 
     return (

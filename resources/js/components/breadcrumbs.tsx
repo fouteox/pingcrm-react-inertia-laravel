@@ -14,7 +14,7 @@ export function Breadcrumbs({ breadcrumbs }: { breadcrumbs: BreadcrumbItemData[]
                     <BreadcrumbList>
                         {breadcrumbs.map((item, index) => {
                             const isLast = index === breadcrumbs.length - 1;
-                            const title = t(item.title, item.count !== undefined ? { count: item.count } : undefined);
+                            const title = t(item.title, { count: item.count });
                             return (
                                 <Fragment key={index}>
                                     <BreadcrumbItem>
