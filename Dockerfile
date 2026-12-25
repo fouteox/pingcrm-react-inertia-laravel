@@ -5,7 +5,7 @@
 # rebuild of the tag lands as a reviewable Renovate PR (tag + digest kept
 # in sync). Renovate moves this base, the exact CI parity container and
 # Composer's constraints/lock together; setup-php tracks the same minor line.
-FROM serversideup/php:8.6.1-frankenphp@sha256:3fd17d2f24898bad49e7d2c101071ec32d36b803dda84635dd080fb5337bc788 AS base
+FROM serversideup/php:8.6.1-frankenphp@sha256:21f4d4834418469ad82f3dd0fe9c58e33ca6701af5d54d73aedd67c8056368eb AS base
 
 USER root
 
@@ -69,7 +69,7 @@ RUN composer dump-autoload --classmap-authoritative --no-dev
 # Renovate keeps the tag and digest current. The stage dates from Dependabot,
 # whose docker ecosystem cannot see an image referenced only in a COPY --from.
 ############################################
-FROM oven/bun:1.4-debian@sha256:3dddea58e1f8f2240eca906b023fedb944f9a8352515a35309fd0c879fe00aaa AS bun
+FROM oven/bun:1.5-debian@sha256:5093ee12bc622d7a9bff71ead39a6f248e68d4161646ed6a208daa9464464709 AS bun
 
 ############################################
 # App Image (also runs SSR via `php artisan inertia:start-ssr --runtime=bun`)

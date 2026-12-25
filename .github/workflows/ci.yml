@@ -64,7 +64,7 @@ jobs:
         timeout-minutes: 20
         services:
             postgres:
-                image: postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+                image: postgres:19.0@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6
                 env:
                     POSTGRES_PASSWORD: testing
                     POSTGRES_DB: pingcrm_test
@@ -75,7 +75,7 @@ jobs:
                     --health-retries=10
 
         container:
-            image: serversideup/php:8.6.1-frankenphp@sha256:3fd17d2f24898bad49e7d2c101071ec32d36b803dda84635dd080fb5337bc788
+            image: serversideup/php:8.6.1-frankenphp@sha256:21f4d4834418469ad82f3dd0fe9c58e33ca6701af5d54d73aedd67c8056368eb
             options: --user root
 
         defaults:
@@ -146,7 +146,7 @@ jobs:
 
         services:
             postgres:
-                image: postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+                image: postgres:19.0@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6
                 env:
                     POSTGRES_PASSWORD: secret
                     POSTGRES_DB: pingcrm_integration
@@ -393,7 +393,7 @@ jobs:
 
         services:
             postgres:
-                image: postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+                image: postgres:19.0@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6
                 env:
                     POSTGRES_PASSWORD: secret
                     POSTGRES_DB: pingcrm_image_smoke
