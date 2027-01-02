@@ -47,7 +47,9 @@ void createInertiaApp({
         }
 
         const locale = props.initialPage.props.locale;
-        const i18nInstance = initI18n(locale, props.initialPage.props.translations ?? {});
+        const translations = props.initialPage.props.translations;
+        // PHP envoie un tableau vide sous la forme `[]`, jamais `{}`.
+        const i18nInstance = initI18n(locale, translations && !Array.isArray(translations) ? translations : {});
 
         const appElement = (
             <StrictMode>
